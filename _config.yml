@@ -17,9 +17,8 @@ title: 24-days-of-pump-and-code
 email:
 description: >- # this means to ignore newlines until "baseurl:"
   Instead of just counting down to Christmas with chocolate, I’m spending December building small coding projects and trying not to turn into a desk potato. Just 1–2 hours a day, kept realistic around family life. IF I can do it you can too. Cheers BP
-twitter_username: username
-github_username: username
-minimal_mistakes_skin: "neon"
+github_username: schrabauke
+minimal_mistakes_skin: neon
 search: true
 
 # Build settings
