@@ -1,0 +1,11 @@
+
+#snowfall-canvas {
+  display: block;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #snowfall-canvas {
+    display: none;
+  }
+}
