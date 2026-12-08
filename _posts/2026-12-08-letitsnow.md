@@ -1,16 +1,18 @@
-
 ---
 layout: single
 title: "Day 8 – Back on Track & Let It Snow! ❄️"
-date: 2026-12-08
+date: 2026-12-08 18:00:00 +0100
 categories:
-  - 24-days-of-pump-and-code
+  - 24 Days of Pump and Code
 tags:
-  - 24days
-  - coding
-  - javascript
-  - fitness
+  - day-08
+  - snow
+  - js
+  - html
   - family
+excerpt: "After a few days of unexpected downtime, things are finally looking better."
+toc: true
+toc_sticky: true
 ---
 
 ## Slowly Getting Back on Track
