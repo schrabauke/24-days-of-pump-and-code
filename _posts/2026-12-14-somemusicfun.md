@@ -1,11 +1,20 @@
 ---
-layout: post
+layout: single
 title: "Day 13 – Coding a Christmas Drum & Bass Track with Strudel"
 date: 2026-12-14 12:00:00
-tags: [24-days-of-pump-and-code, strudel, music-production, drum-and-bass, jump-up, creative-coding, workout]
+tags:
+  - day-13
+  - Strudel
+  - music
+  - D&B
+  - workout
+excerpt: "I wanted to try something creative: making music with code..."
+toc: true
+toc_sticky: true
 ---
 
-## 💻 Today's Code
+
+## 💻 Today's Challange
 
 Today I decided to take a slightly different direction with my coding experiment.
 
