@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cozy Pixel Art Animation</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #171522;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+h1 {
+    max-width: 1200px;
+    margin: 0 auto 16px;
+    font-size: 23px;
+}
+
+.scene {
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    aspect-ratio: 1648 / 928;
+    margin: 20px auto;
+    background: #222 url("chalet.png") center / 100% 100% no-repeat;
+    overflow: hidden;
+}
+
+.layer {
+    position: absolute;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.effect {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Pixel-Art-Feuer */
+.layer[data-type="fire"] .effect {
+    overflow: visible;
+}
+
+.layer[data-type="fire"] canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+/* Dampf */
+.layer[data-type="steam"] .effect {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    overflow: visible;
+}
+
+.layer[data-type="steam"] .effect span {
+    display: block;
+    width: 5px;
+    height: 16px;
+    flex: 0 0 5px;
+    background: rgba(255, 255, 255, .75);
+    border-radius: 50%;
+    filter: blur(3px);
+    animation: steam-rise 2.2s ease-out infinite;
+}
+
+.layer[data-type="steam"] .effect span:nth-child(2) {
+    animation-delay: .7s;
+}
+
+.layer[data-type="steam"] .effect span:nth-child(3) {
+    animation-delay: 1.4s;
+}
+
+@keyframes steam-rise {
+    0% {
+        opacity: 0;
+        transform: translateY(0) scale(.7);
+    }
+
+    20% {
+        opacity: .8;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(-45px) scale(1.4);
+    }
+}
+
+/* Blinkender Cursor */
+.layer[data-type="cursor"] .effect {
+    inset: 0 auto auto 0;
+    width: 3px;
+    height: 9px;
+    background: #a4ffea;
+    box-shadow: 0 0 6px cyan;
+    transform-origin: center center;
+    animation: blink .8s steps(2) infinite;
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* Schnee */
+.layer[data-type="snow"] canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .layer[data-type="steam"] .effect span,
+    .layer[data-type="cursor"] .effect {
+        animation: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏔️ Cozy Pixel Art Animation</h1>
+
+<div class="scene" id="scene"></div>
+
+<script>
+const scene = document.getElementById("scene");
+
+const snowSpeed = 1;
+const fireSpeed = 1;
+const fireStrength = 0.8;
+
+const positions = {
+    1:  { left: "17.5%",    top: "45.5%",    width: "12%",      height: "19%" },
+    2:  { left: "44.4167%", top: "63.1523%", width: "3%",       height: "7%" },
+    3:  { left: "64%",      top: "66%",      width: "3%",       height: "9%" },
+    4:  { left: "59%",      top: "21%",      width: "21.5%",    height: "22.5821%" },
+    5:  { left: "73.75%",   top: "16.5963%", width: "16.25%",   height: "22.9913%" },
+    6:  { left: "73.6667%", top: "43.382%",  width: "15.6666%", height: "8.04459%" },
+    7:  { left: "58.3334%", top: "44.1219%", width: "13.9167%", height: "6.56472%" },
+    8:  { left: "33.5%",    top: "27.5%",    width: "3.16666%", height: "5%" },
+    9:  { left: "11%",      top: "16.5%",    width: "2.33333%", height: "7.45264%" },
+    10: { left: "8%",       top: "15.5%",    width: "2.16667%", height: "6.12076%" },
+    11: { left: "43.5834%", top: "60.6965%", width: "3.58333%", height: "9.52447%" }
+};
+
+function createLayer(id, name, type) {
+    const position = positions[id];
+    if (!position) return;
+
+    const layer = document.createElement("div");
+    layer.className = "layer";
+    layer.dataset.id = String(id);
+    layer.dataset.name = name;
+    layer.dataset.type = type;
+
+    layer.style.left = position.left;
+    layer.style.top = position.top;
+    layer.style.width = position.width;
+    layer.style.height = position.height;
+
+    const effect = document.createElement("div");
+    effect.className = "effect";
+
+    if (type === "fire") {
+        const canvas = document.createElement("canvas");
+        canvas.width = 24;
+        canvas.height = 32;
+        effect.appendChild(canvas);
+        startFire(canvas);
+    }
+
+    if (type === "steam") {
+        effect.innerHTML = "<span></span><span></span><span></span>";
+    }
+
+    if (type === "snow") {
+        const canvas = document.createElement("canvas");
+        effect.appendChild(canvas);
+        startSnow(canvas);
+    }
+
+    layer.appendChild(effect);
+    scene.appendChild(layer);
+}
+
+/* Zeichnet Pixel-Feuer auf einer niedrig aufgelösten Canvas. */
+function startFire(canvas) {
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width;
+    const height = canvas.height;
+
+    function drawFlame() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.globalAlpha = fireStrength;
+
+        // Äußere Flamme
+        for (let y = 0; y < height; y++) {
+            const fromBottom = height - 1 - y;
+            const progress = fromBottom / height;
+            const maxHalfWidth = Math.max(0, 8 - progress * 9);
+            const center = width / 2 + Math.round(Math.sin(y * 0.48) * 2);
+            const halfWidth = Math.max(0, maxHalfWidth - Math.random() * 2.2);
+
+            if (halfWidth > 0) {
+                const left = Math.max(0, Math.round(center - halfWidth));
+                const right = Math.min(width, Math.round(center + halfWidth));
+
+                if (progress < .32) {
+                    ctx.fillStyle = "#ff3b16";
+                } else if (progress < .72) {
+                    ctx.fillStyle = "#ff7a16";
+                } else {
+                    ctx.fillStyle = "#ffc02e";
+                }
+
+                ctx.fillRect(left, y, Math.max(1, right - left), 1);
+            }
+        }
+
+        // Gelber Kern
+        const coreOffset = Math.round(Math.random() * 4 - 2);
+
+        for (let y = Math.round(height * .38); y < height; y++) {
+            const fromBottom = height - 1 - y;
+            const progress = fromBottom / height;
+            const coreHalfWidth = Math.max(0, 3 - progress * 4);
+            const center = Math.round(width / 2 + coreOffset + Math.sin(y * .7));
+
+            if (coreHalfWidth > 0) {
+                ctx.fillStyle = progress < .28 ? "#fff18a" : "#ffd447";
+                ctx.fillRect(
+                    Math.max(0, center - Math.round(coreHalfWidth)),
+                    y,
+                    Math.max(1, Math.round(coreHalfWidth * 2)),
+                    1
+                );
+            }
+        }
+
+        // Heller Flammenansatz
+        ctx.fillStyle = "#fff4ad";
+        ctx.fillRect(10, 25, 4, 2);
+        ctx.globalAlpha = 1;
+
+        const delay = Math.max(35, 120 / fireSpeed);
+        window.setTimeout(() => requestAnimationFrame(drawFlame), delay);
+    }
+
+    drawFlame();
+}
+
+function startSnow(canvas) {
+    const ctx = canvas.getContext("2d");
+    let flakes = [];
+
+    function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(1, rect.width);
+        const height = Math.max(1, rect.height);
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        flakes = Array.from({ length: 35 }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            speed: .3 + Math.random() * 1.2,
+            size: 1 + Math.random() * 2
+        }));
+    }
+
+    resize();
+
+    if ("ResizeObserver" in window) {
+        new ResizeObserver(resize).observe(canvas);
+    } else {
+        window.addEventListener("resize", resize);
+    }
+
+    function animate() {
+        const rect = canvas.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+
+        ctx.clearRect(0, 0, width, height);
+
+        flakes.forEach(flake => {
+            flake.y += flake.speed * snowSpeed;
+            flake.x += Math.sin(flake.y * .02) * .3;
+
+            if (flake.y > height) {
+                flake.y = 0;
+                flake.x = Math.random() * width;
+            }
+
+            ctx.fillStyle = "rgba(255,255,255,.8)";
+            ctx.fillRect(flake.x, flake.y, flake.size, flake.size);
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    animate();
+}
+
+/* Ebenen erstellen */
+createLayer(1, "Kaminfeuer", "fire");
+createLayer(2, "Kaffee Dampf", "steam");
+createLayer(3, "Laptop Cursor", "cursor");
+createLayer(4, "Fenster Schnee", "snow");
+createLayer(5, "Schnee 5", "snow");
+createLayer(6, "Schnee 6", "snow");
+createLayer(7, "Schnee 7", "snow");
+createLayer(8, "Feuer 2", "fire");
+createLayer(9, "Feuer 3", "fire");
+createLayer(10, "Feuer 4", "fire");
+createLayer(11, "Kaffee Dampf 2", "steam");
+</script>
+
+</body>
+</html>
