@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b08">
+<title>OPERATION: SAVE CHRISTMAS</title>
+<style>
+  :root { --green:#65ff9a; --dim:#399b60; --red:#ff6464; --gold:#ffd36a; --bg:#050b08; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; color:var(--green); background:
+      radial-gradient(ellipse at 50% 0%, #102719 0%, #050b08 58%, #020403 100%);
+    font:16px/1.55 "SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.13;
+    background:repeating-linear-gradient(0deg,transparent 0 3px,#000 4px 5px); }
+  .snow { position:fixed; inset:0; pointer-events:none; overflow:hidden; }
+  .flake { position:absolute; top:-20px; color:#d9ffe5; opacity:.65; animation:fall linear infinite; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  .terminal {
+    width:min(900px,100%); border:1px solid #286a42; border-radius:12px;
+    background:rgba(2,10,6,.94); box-shadow:0 0 35px #0b5b2b55, inset 0 0 35px #0b3b1b22;
+    overflow:hidden; position:relative;
+  }
+  .topbar { display:flex; justify-content:space-between; gap:12px; align-items:center;
+    padding:11px 16px; background:#102318; border-bottom:1px solid #286a42; color:#b7ffd0; font-size:12px; }
+  .lights { display:flex; gap:6px; } .lights i { width:9px;height:9px;border-radius:50%;background:#ff6868;display:block; }
+  .lights i:nth-child(2){background:#ffd36a}.lights i:nth-child(3){background:#65ff9a}
+  .screen { padding:clamp(18px,4vw,34px); }
+  .title { color:#e4ffeb; text-align:center; margin:0 0 4px; font-size:clamp(22px,5vw,36px); letter-spacing:.08em; text-shadow:0 0 14px #65ff9a88; }
+  .subtitle { text-align:center; color:var(--gold); font-size:12px; letter-spacing:.18em; margin-bottom:24px; }
+  .status { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; color:#8dcda5; border-block:1px dashed #286a42; padding:8px 0; font-size:12px; margin-bottom:18px; }
+  #output { min-height:310px; max-height:48vh; overflow-y:auto; padding-right:6px; scrollbar-color:#286a42 #07110a; }
+  .line { margin:0 0 9px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .system { color:#9ad9ad; } .command { color:#eaffef; } .warn { color:var(--gold); }
+  .error { color:var(--red); } .success { color:#a5ffbf; text-shadow:0 0 8px #65ff9a55; }
+  .muted { color:#639978; }
+  .inputrow { display:flex; align-items:center; gap:9px; border-top:1px solid #205a36; padding-top:14px; margin-top:14px; }
+  .prompt { color:var(--gold); white-space:nowrap; }
+  input { flex:1; min-width:0; color:#eaffef; background:transparent; border:0; outline:0; font:inherit; caret-color:var(--green); }
+  input::placeholder { color:#477b59; }
+  button { background:#12351f; border:1px solid #398957; color:#caffd8; border-radius:5px; padding:8px 13px; font:inherit; cursor:pointer; }
+  button:hover,button:focus-visible { background:#1b512e; outline:1px solid var(--green); }
+  .help { margin-top:14px; color:#639978; font-size:12px; }
+  .footer { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:20px; color:#477b59; font-size:11px; }
+  .hidden { display:none; }
+  @media(max-width:520px){ body{padding:10px}.topbar{font-size:10px}.screen{padding:18px 14px}#output{min-height:340px;max-height:52vh} }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<main class="terminal">
+  <div class="topbar">
+    <span class="lights"><i></i><i></i><i></i></span>
+    <span>NORTH POLE // SECURE CONNECTION</span>
+    <span>ENCRYPTION: ON</span>
+  </div>
+  <section class="screen">
+    <h1 class="title">OPERATION: SAVE CHRISTMAS</h1>
+    <div class="subtitle">A CHRISTMAS HACKING ADVENTURE</div>
+    <div class="status"><span>DATE: 24 DEC</span><span>TIME: 23:47</span><span id="connection">CONNECTION: UNSTABLE</span></div>
+    <div id="output" aria-live="polite">
+      <p class="line system">[23:47:03] Incoming encrypted transmission...</p>
+      <p class="line system">[SOURCE: UNKNOWN]</p>
+      <p class="line warn">HELP ME. THE NORTH POLE SYSTEM HAS BEEN COMPROMISED.</p>
+      <p class="line">Santa's delivery network is offline. Reindeer GPS coordinates are missing, and the gift database is locked.</p>
+      <p class="line">You have until midnight. Find a way into the system and save Christmas.</p>
+      <p class="line success">Type <b>help</b> to see available commands.</p>
+    </div>
+    <form class="inputrow" id="commandForm">
+      <label class="prompt" for="command">&gt;</label>
+      <input id="command" autocomplete="off" spellcheck="false" placeholder="enter command..." autofocus>
+      <button type="submit">RUN</button>
+    </form>
+    <div class="help">Hint: Try <span class="warn">help</span>. Commands are not case-sensitive.</div>
+    <div class="footer"><span>BUILD 24.12.XX // NORTH POLE CYBER DEFENCE</span><span id="progress">MISSION PROGRESS: 0/4</span></div>
+  </section>
+</main>
+<script>
+(() => {
+  const output = document.getElementById('output');
+  const input = document.getElementById('command');
+  const form = document.getElementById('commandForm');
+  const progress = document.getElementById('progress');
+  const connection = document.getElementById('connection');
+  const state = { loggedIn:false, reindeer:false, list:false, restored:false, finished:false };
+
+  const lines = (items) => {
+    items.forEach(([kind, text]) => {
+      const p = document.createElement('p');
+      p.className = 'line ' + (kind || '');
+      p.textContent = text;
+      output.appendChild(p);
+    });
+    output.scrollTop = output.scrollHeight;
+  };
+  const update = () => {
+    const n = [state.loggedIn,state.reindeer,state.list,state.restored].filter(Boolean).length;
+    progress.textContent = `MISSION PROGRESS: ${n}/4`;
+    if (state.restored) connection.textContent = 'CONNECTION: SECURE';
+  };
+  const help = () => lines([
+    ['system','AVAILABLE COMMANDS:'],
+    ['success','help       - show this command list'],
+    ['success','login      - access the North Pole mainframe'],
+    ['success','scan       - search for missing reindeer data'],
+    ['success','decrypt    - unlock the naughty & nice list'],
+    ['success','restore    - restart the Christmas delivery system'],
+    ['success','status     - check mission progress'],
+    ['success','message    - read a personal message'],
+    ['muted','Tip: complete the steps in order.']
+  ]);
+  const run = (raw) => {
+    const cmd = raw.trim().toLowerCase();
+    if (!cmd) return;
+    lines([['command','> ' + raw]]);
+    if (state.finished && cmd !== 'help' && cmd !== 'message' && cmd !== 'status') {
+      lines([['warn','Christmas is safe. You can still type message or status.']]); return;
+    }
+    switch(cmd) {
+      case 'help': help(); break;
+      case 'login':
+        if (state.loggedIn) { lines([['success','You are already connected, Agent.']]); break; }
+        lines([['system','Connecting to northpole.mainframe...'],['warn','SECURITY CHALLENGE: What does Santa say when the elves finish early?']]);
+        lines([['muted','Hint: It is a festive two-word phrase. Try: ho ho ho']]);
+        break;
+      case 'ho ho ho':
+      case 'hohoho':
+        if (!state.loggedIn) { state.loggedIn=true; update(); lines([['success','ACCESS GRANTED. Welcome, Agent.'],['system','Root access acquired. The system is in worse shape than we feared.'],['warn','Next step: scan for the missing reindeer coordinates.']]); }
+        else lines([['muted','The password has already been accepted.']]);
+        break;
+      case 'scan':
+        if (!state.loggedIn) { lines([['error','ACCESS DENIED. You need to login first.']]); break; }
+        if (state.reindeer) { lines([['success','Reindeer coordinates are already recovered. Rudolph is blinking on the map.']]); break; }
+        state.reindeer=true; update();
+        lines([['system','Scanning corrupted navigation database...'],['warn','7 signal fragments detected. Matching hoofprint signatures...'],['success','REINDEER LOCATED: Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner, Blitzen... and Rudolph.'],['system','All GPS coordinates restored. Rudolph has a very bright signal.'],['muted','Next step: decrypt the naughty & nice list.']]);
+        break;
+      case 'decrypt':
+        if (!state.loggedIn || !state.reindeer) { lines([['error','Cannot decrypt. First login, then recover the reindeer coordinates.']]); break; }
+        if (state.list) { lines([['success','The list is already decrypted. Everyone is accounted for.']]); break; }
+        state.list=true; update();
+        lines([['system','Decrypting SANTA_LIST.enc...'],['warn','Checking millions of names...'],['success','DECRYPTION SUCCESSFUL. The list is safe.'],['system','One final warning: the delivery server is still offline.'],['muted','Next step: restore the Christmas delivery system.']]);
+        break;
+      case 'restore':
+        if (!state.loggedIn || !state.reindeer || !state.list) { lines([['error','RESTORE FAILED. Complete login, scan and decrypt first.']]); break; }
+        if (state.restored) { lines([['success','The Christmas delivery system is already running.']]); break; }
+        state.restored=true; state.finished=true; update();
+        lines([['system','Restarting NORTH_POLE_DELIVERY.exe...'],['warn','Loading sleigh route...'],['warn','Checking present manifest...'],['system','Synchronising with Santa’s sleigh...'],['success','DELIVERY SYSTEM ONLINE. ALL ROUTES GREEN.'],['success','CHRISTMAS HAS BEEN SAVED!'],['gold','[23:59:42] Incoming private message from: SANTA_CLAUS'],['warn','Type message to read it.']]);
+        break;
+      case 'status':
+        lines([['system',`LOGIN: ${state.loggedIn?'OK':'LOCKED'}`],['system',`REINDEER GPS: ${state.reindeer?'RESTORED':'MISSING'}`],['system',`SANTA LIST: ${state.list?'DECRYPTED':'ENCRYPTED'}`],['system',`DELIVERY SERVER: ${state.restored?'ONLINE':'OFFLINE'}`]]);
+        break;
+      case 'message':
+        if (!state.restored) { lines([['error','No private messages yet. Santa is still waiting for the system to come back online.']]); break; }
+        lines([['gold','FROM: SANTA_CLAUS'],['success','Well, well... Agent, you did it. I was beginning to think I would have to deliver all those presents myself.'],['success','The elves tell me you are rather good with computers. Keep that talent warm. The world needs a little magic — and sometimes a little code.'],['gold','P.S. I left something under the tree for you. Merry Christmas!'],['system','CONNECTION CLOSED. MISSION COMPLETE.']]);
+        break;
+      case 'sudo make me a sandwich':
+        lines([['warn','The elves are unionised. Please submit form XMAS-404.']]); break;
+      case 'exit':
+        lines([['muted','Logging out... The North Pole will remember your service.']]); break;
+      default:
+        lines([['error',`Unknown command: "${raw}". Type help to see what you can do.`]]);
+    }
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const value = input.value;
+    input.value = '';
+    run(value);
+    input.focus();
+  });
+  const snow = document.getElementById('snow');
+  for (let i=0;i<32;i++) {
+    const f=document.createElement('span'); f.className='flake'; f.textContent='❄';
+    f.style.left=Math.random()*100+'%';
+    f.style.fontSize=(8+Math.random()*12)+'px';
+    f.style.animationDuration=(7+Math.random()*12)+'s';
+    f.style.animationDelay=(-Math.random()*18)+'s';
+    snow.appendChild(f);
+  }
+  input.focus();
+})();
+</script>
+</body>
+</html>
