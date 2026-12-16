@@ -68,12 +68,10 @@ For a fast, private brainstorming session or a fun 10-minute Christmas mini-game
 
 ## 🏋️‍♂️ Today's Pump
 
-Not a huge coding marathon today, just a fun little terminal game whipped up by Duck.ai—and a great reminder that small steps still count. If you care about privacy and want a quick way to test different AI models without signing up for ten accounts, definitely check Duck.ai out.
-Merry Hacking! 🎅💻
+No time for a workout today, so I just walked home from my evening hangout. A solid 4 km walk goes into the books for Day 14.
 
   
 ## 📊 Day 14 Summary
 
-Well not that much. Just a fun little game made by duck.ai. If you dont know it check it out.
-
-Merry Hacking! 🎅💻 
+Not a huge coding marathon today, just a fun little terminal game whipped up by Duck.ai—and a great reminder that small steps still count. If you care about privacy and want a quick way to test different AI models without signing up for ten accounts, definitely check Duck.ai out.
+Merry Hacking! 🎅💻
