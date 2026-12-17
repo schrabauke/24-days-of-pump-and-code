@@ -1,6 +1,6 @@
 ---
 layout: single
-title: "Day 14 – Building a Pixel Art Animator with AI"
+title: "Day 16 – Building a Pixel Art Animator with AI"
 date: 2026-12-17 12:00:00
 tags:
   - day-14
