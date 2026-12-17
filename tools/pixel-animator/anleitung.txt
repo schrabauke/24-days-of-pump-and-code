@@ -1,0 +1,37 @@
+PIXEL ANIMATOR
+==============
+
+Lokales Tool zum Animieren von Pixelbildern (PNG/JPG) mit HTML, CSS und JavaScript.
+Keine Installation, keine Abhängigkeiten.
+
+START
+-----
+- Doppelklick auf "start.bat"
+  oder
+- "index.html" direkt im Browser öffnen (Chrome, Edge oder Firefox empfohlen)
+
+SO FUNKTIONIERT'S
+-----------------
+1. Bild laden (PNG/JPG) per Button oder per Drag & Drop.
+2. Werkzeug "Bereich zeichnen" wählen und mit der Maus ein Rechteck über dem Bild aufziehen.
+3. Im rechten Bereich den Effekt auswählen (Feuer, Rauch/Dampf, Schneefall, Regen, Funkeln,
+   Leuchten/Lichtquelle, Flackern, Blinken, Pulsieren, Wasser/Wellen, Nebel, Scanlines).
+4. Parameter (Stärke, Geschwindigkeit, Farbe usw.) anpassen.
+5. Weitere Bereiche für weitere Effekte anlegen.
+6. "Projekt speichern" speichert alles als .json (Bild + Bereiche + Einstellungen).
+7. "HTML exportieren" erstellt eine einzelne HTML-Datei, die überall im Browser geöffnet werden kann.
+
+BEDIENUNG
+---------
+- V = Auswahl-Werkzeug
+- R = Bereich zeichnen
+- Entf = ausgewählten Bereich löschen
+- Leertaste = Pause/Abspielen
+- Bereiche können per Maus verschoben und an den Ecken/Kanten in der Größe geändert werden.
+- "Am Raster einrasten" hilft beim pixelgenauen Platzieren.
+
+HINWEISE
+--------
+- Die Effekte werden pixelig gerendert (passend für Pixelart).
+- Das exportierte HTML enthält Bild und Animation als einzelne Datei (offline nutzbar).
+- Projektdateien (.json) eignen sich zum späteren Weiterbearbeiten.
