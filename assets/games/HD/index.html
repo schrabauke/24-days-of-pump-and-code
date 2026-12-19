@@ -1,0 +1,4619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hollow Diadem</title>
+
+<style>
+:root {
+  --bg:#101319;
+  --panel:#1b2027;
+  --panel2:#242b32;
+  --line:#39434b;
+  --gold:#dfbd79;
+  --lightgold:#f6dfac;
+  --text:#e3e4df;
+  --muted:#a3afb6;
+  --green:#7dc6a4;
+  --red:#e88277;
+  --blue:#85b9dc;
+  --font:15px;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:
+    radial-gradient(ellipse at 30% 0%,#253038,transparent 65%),
+    var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  font:var(--font)/1.55 Georgia,serif;
+}
+
+button,input,select,textarea {
+  font:inherit;
+}
+
+button {
+  background:#28333b;
+  color:var(--text);
+  border:1px solid #44525b;
+  padding:9px 15px;
+  cursor:pointer;
+  border-radius:5px;
+  transition:background .15s,transform .15s;
+}
+
+button:hover:not(:disabled) {
+  background:#3b4851;
+  border-color:var(--gold);
+  transform:translateY(-1px);
+}
+
+button:disabled {
+  opacity:.4;
+  cursor:not-allowed;
+}
+
+button.gold {
+  background:#b99655;
+  color:#171b20;
+  border-color:#dfbb75;
+  font-weight:bold;
+}
+
+button.danger {
+  color:#f4a398;
+  border-color:#824c4c;
+}
+
+button.small {
+  padding:5px 10px;
+  font-size:.87em;
+}
+
+input,select,textarea {
+  background:#11171e;
+  border:1px solid var(--line);
+  color:var(--text);
+  padding:9px;
+  border-radius:5px;
+  max-width:100%;
+}
+
+input[type=checkbox] { accent-color:var(--gold); }
+
+textarea {
+  resize:vertical;
+  width:100%;
+  min-height:390px;
+  font:13px/1.55 monospace;
+  tab-size:2;
+}
+
+h1,h2,h3,h4,p { margin:0 0 12px; }
+
+h1,h2,h3 {
+  color:var(--lightgold);
+  font-weight:normal;
+}
+
+h1 { font-size:clamp(30px,5vw,64px); }
+h2 { font-size:1.65em; }
+h3 { font-size:1.25em; }
+
+small,.muted { color:var(--muted); }
+.goldtext { color:var(--gold); }
+.good { color:var(--green); }
+.bad { color:var(--red); }
+.blue { color:var(--blue); }
+
+#app {
+  max-width:1440px;
+  margin:auto;
+  padding:20px;
+}
+
+.header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:13px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:18px;
+}
+
+.brand {
+  letter-spacing:3px;
+  color:var(--gold);
+  font-size:1.1em;
+}
+
+.nav,.row {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.between {
+  justify-content:space-between;
+}
+
+.panel {
+  background:linear-gradient(150deg,#20272f,#191e25);
+  border:1px solid var(--line);
+  padding:18px;
+  border-radius:9px;
+  box-shadow:0 4px 18px #0002;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(235px,1fr));
+  gap:14px;
+}
+
+.split {
+  display:grid;
+  grid-template-columns:minmax(0,1.65fr) minmax(295px,1fr);
+  gap:16px;
+}
+
+.editorgrid {
+  display:grid;
+  grid-template-columns:200px minmax(0,1.4fr) minmax(240px,1fr);
+  gap:14px;
+}
+
+.stack {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.tag {
+  display:inline-block;
+  background:#10171c;
+  color:#b9cad0;
+  border:1px solid #3d4c55;
+  padding:3px 8px;
+  border-radius:4px;
+  font-size:.8em;
+}
+
+hr {
+  border:0;
+  border-top:1px solid var(--line);
+  margin:16px 0;
+}
+
+.titleScreen {
+  min-height:90vh;
+  display:grid;
+  place-items:center;
+  text-align:center;
+}
+
+.titleBox {
+  max-width:760px;
+  width:100%;
+  padding:38px;
+  border:1px solid #675637;
+  background:linear-gradient(180deg,#202a31ee,#131820f5);
+  box-shadow:0 40px 100px #0005;
+  border-radius:12px;
+}
+
+.titleBox h1 {
+  line-height:1.05;
+  letter-spacing:4px;
+  margin-bottom:14px;
+}
+
+.titleBox .buttons {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+  max-width:460px;
+  margin:25px auto;
+}
+
+.crest {
+  display:block;
+  width:145px;
+  margin:auto;
+  filter:drop-shadow(0 0 20px #d9af5824);
+}
+
+.story {
+  max-width:790px;
+  margin:5vh auto;
+  padding:32px;
+}
+
+.story p {
+  line-height:1.85;
+  font-size:1.09em;
+}
+
+.quote {
+  border-left:3px solid var(--gold);
+  padding:10px 17px;
+  background:#0d151c88;
+  color:#ead3ab;
+  font-style:italic;
+  margin:16px 0;
+}
+
+.map {
+  position:relative;
+  background:#182b2c;
+  overflow:hidden;
+  border-radius:8px;
+  border:1px solid #6b654c;
+  aspect-ratio:1.37;
+}
+
+.map>svg {
+  display:block;
+  width:100%;
+  height:100%;
+}
+
+.mapnode {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  background:#172125ed;
+  border:1px solid #bd9e66;
+  border-radius:5px;
+  padding:4px 7px;
+  white-space:nowrap;
+  font-size:clamp(9px,1.03vw,14px);
+  box-shadow:0 3px 8px #0006;
+}
+
+.mapnode:hover:not(:disabled) {
+  transform:translate(-50%,-50%) scale(1.06);
+}
+
+.mapnode.current {
+  background:#dabb78;
+  color:#182326;
+  border:2px solid #fff0bd;
+  box-shadow:0 0 24px #f7ca6f66;
+  z-index:3;
+}
+
+.mapnode.closed {
+  color:#929d9d;
+  background:#172128;
+  border-color:#435159;
+}
+
+.mapnode.cleared {
+  border-color:#83d8a8;
+}
+
+.portrait {
+  width:88px;
+  aspect-ratio:1;
+  flex-shrink:0;
+  overflow:hidden;
+  border:1px solid #5a5c52;
+  border-radius:8px;
+  background:#152027;
+  display:grid;
+  place-items:center;
+}
+
+.portrait svg,.portrait img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+
+.portrait.large {
+  width:min(100%,210px);
+}
+
+.portrait.tiny {
+  width:49px;
+}
+
+.portrait.promoted {
+  border:2px solid var(--gold);
+  box-shadow:0 0 12px #ddac5528;
+}
+
+.person {
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
+
+.person>div:last-child {
+  min-width:0;
+  flex:1;
+}
+
+.card {
+  border:1px solid #3f4c54;
+  border-radius:8px;
+  padding:13px;
+  background:#1b242c;
+}
+
+.card.active {
+  border-color:var(--gold);
+  box-shadow:inset 0 0 20px #dcae4d13;
+}
+
+.card.dead {
+  opacity:.42;
+  filter:grayscale(1);
+}
+
+.stats {
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:5px;
+  margin:11px 0;
+}
+
+.stat {
+  text-align:center;
+  background:#121a21;
+  padding:7px 3px;
+  border-radius:4px;
+}
+
+.stat b {
+  display:block;
+  color:#e5cca0;
+  font-size:1.12em;
+}
+
+.stat small {
+  font-family:system-ui,sans-serif;
+  font-size:.65em;
+}
+
+.hpbar {
+  height:8px;
+  background:#0b1116;
+  border-radius:3px;
+  overflow:hidden;
+  margin:5px 0;
+}
+
+.hpbar>div {
+  height:100%;
+  background:linear-gradient(90deg,#4a8974,#86c79c);
+  transition:width .3s;
+}
+
+.hpbar.enemy>div {
+  background:linear-gradient(90deg,#9b4c52,#df897b);
+}
+
+.battlefield {
+  padding:18px;
+  border:1px solid #45565d;
+  background:
+    radial-gradient(ellipse at 50% 50%,#3a454688,transparent 80%),
+    #172128;
+  border-radius:9px;
+}
+
+.battleline {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+
+.unit {
+  text-align:left;
+  padding:11px;
+  position:relative;
+}
+
+.unit .portrait {
+  width:min(75px,40%);
+}
+
+.unit.targetable {
+  border:2px solid #f0ce85;
+  cursor:pointer;
+  animation:glow 1.3s infinite alternate;
+}
+
+.unit.targetable:hover {
+  background:#30454b;
+}
+
+.status {
+  min-height:22px;
+  color:#f1c891;
+  font-size:.85em;
+}
+
+.log {
+  height:205px;
+  overflow:auto;
+  background:#111920;
+  border:1px solid var(--line);
+  padding:13px;
+  font-family:system-ui,sans-serif;
+  font-size:.85em;
+  border-radius:7px;
+}
+
+.log div {
+  border-bottom:1px solid #29333b;
+  padding:6px 0;
+}
+
+.ability {
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  width:100%;
+}
+
+.ability b {
+  color:var(--lightgold);
+}
+
+.ability.selected {
+  border-color:var(--gold);
+  background:#4a493b;
+}
+
+.scroll {
+  max-height:560px;
+  overflow:auto;
+}
+
+.listbutton {
+  width:100%;
+  text-align:left;
+  margin-bottom:5px;
+}
+
+.listbutton.selected {
+  color:var(--gold);
+  border-color:var(--gold);
+}
+
+.toast {
+  position:fixed;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#1b2d34;
+  border:1px solid #bca16a;
+  color:#f5e6bf;
+  padding:13px 22px;
+  box-shadow:0 12px 35px #0005;
+  z-index:500;
+  border-radius:6px;
+  max-width:90vw;
+  white-space:pre-line;
+}
+
+.error {
+  color:#ffac9e;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+.previewstage {
+  position:relative;
+  min-height:230px;
+  width:100%;
+  display:grid;
+  place-items:center;
+  background:#101921;
+  border-radius:7px;
+  overflow:hidden;
+}
+
+.fx {
+  position:absolute;
+  inset:0;
+  z-index:4;
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+.fx img {
+  width:90%;
+  max-height:100%;
+  object-fit:contain;
+}
+
+.fx span {
+  font-size:42px;
+  font-weight:bold;
+  text-shadow:0 2px 10px #000;
+}
+
+.fx.flash { animation:flash .5s ease-out both; }
+.fx.slash { animation:slash .5s ease-out both; }
+.fx.pulse { animation:pulse .65s ease-out both; }
+.fx.rise { animation:rise .65s ease-out both; }
+
+@keyframes glow {
+  to { box-shadow:0 0 15px #f1c56844; }
+}
+
+@keyframes flash {
+  from { opacity:1;background:#fff4; }
+  to { opacity:0;background:transparent; }
+}
+
+@keyframes slash {
+  from { transform:translate(-25%,-18%) rotate(-20deg); }
+  to { transform:translate(20%,15%) rotate(10deg);opacity:0; }
+}
+
+@keyframes pulse {
+  from { transform:scale(.3);opacity:1; }
+  to { transform:scale(1.6);opacity:0; }
+}
+
+@keyframes rise {
+  from { transform:translateY(18%); }
+  to { transform:translateY(-30%);opacity:0; }
+}
+
+body.reduced *,body.reduced *:before,body.reduced *:after {
+  animation:none!important;
+  transition:none!important;
+}
+
+pre {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font:13px/1.6 monospace;
+}
+
+@media(max-width:1000px) {
+  .split,.editorgrid {
+    grid-template-columns:1fr;
+  }
+
+  .scroll { max-height:220px; }
+}
+
+@media(max-width:650px) {
+  #app { padding:9px; }
+  .panel { padding:12px; }
+  .battlefield { padding:8px; }
+  .battleline { gap:5px; }
+  .unit { padding:6px;font-size:.82em; }
+  .unit .person { flex-direction:column;gap:4px; }
+  .unit .portrait { width:46px; }
+  .titleBox { padding:24px 15px; }
+  .titleBox .buttons { grid-template-columns:1fr; }
+  .mapnode { padding:3px;font-size:8px; }
+  .story { padding:18px; }
+  button { padding:8px 11px; }
+}
+</style>
+</head>
+
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. UTILITIES AND APPLICATION SHELL
+   ============================================================ */
+
+const $ = id => document.getElementById(id);
+const app = $("app");
+
+const clone = value => JSON.parse(JSON.stringify(value));
+const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+
+function esc(value) {
+  return String(value ?? "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#39;");
+}
+
+function button(label,action,cls="",disabled=false) {
+  return `<button class="${cls}" data-act="${esc(action)}"
+    ${disabled?"disabled":""}>${esc(label)}</button>`;
+}
+
+function tag(value) {
+  return `<span class="tag">${esc(value)}</span>`;
+}
+
+let toastTimer;
+
+function notify(message) {
+  $("toast").textContent=message;
+  $("toast").hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$("toast").hidden=true,3500);
+}
+
+window.addEventListener("error",event=>{
+  console.error(event.error);
+  notify("Runtime error: "+event.message);
+});
+
+const SAVE_KEY="hollow_diadem_campaign_v1";
+const PACK_KEY="hollow_diadem_content_v1";
+const SETTINGS_KEY="hollow_diadem_settings_v1";
+
+function readStorage(key,fallback) {
+  try {
+    const value=localStorage.getItem(key);
+    return value ? JSON.parse(value) : clone(fallback);
+  } catch {
+    return clone(fallback);
+  }
+}
+
+function writeStorage(key,value) {
+  try {
+    localStorage.setItem(key,JSON.stringify(value));
+    return true;
+  } catch {
+    notify("Local storage unavailable or full. Export a JSON backup.");
+    return false;
+  }
+}
+
+function downloadJSON(value,filename) {
+  const blob=new Blob(
+    [JSON.stringify(value,null,2)],
+    {type:"application/json"}
+  );
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=url;
+  a.download=filename;
+  a.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function chooseFile(accept,callback) {
+  const input=document.createElement("input");
+  input.type="file";
+  input.accept=accept;
+
+  input.onchange=()=>{
+    const file=input.files[0];
+    if(file) callback(file);
+  };
+
+  input.click();
+}
+
+function importJSON(callback) {
+  chooseFile(".json,application/json",async file=>{
+    try {
+      if(file.size>12000000)
+        throw Error("File exceeds the 12 MB import limit.");
+
+      callback(JSON.parse(await file.text()));
+    } catch(error) {
+      notify("Import failed: "+error.message);
+    }
+  });
+}
+
+let settings=readStorage(SETTINGS_KEY,{
+  sound:true,
+  reduced:false,
+  large:false
+});
+
+function applySettings() {
+  document.body.classList.toggle("reduced",!!settings.reduced);
+
+  document.documentElement.style.setProperty(
+    "--font",settings.large?"17px":"15px"
+  );
+}
+
+applySettings();
+
+let audio=null;
+
+function sound(frequency=350,duration=.12,end=frequency) {
+  if(!settings.sound) return;
+
+  try {
+    if(!audio) {
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio) return;
+      audio=new Audio();
+    }
+
+    if(audio.state==="suspended") audio.resume();
+
+    const oscillator=audio.createOscillator();
+    const gain=audio.createGain();
+
+    oscillator.type="triangle";
+
+    oscillator.frequency.setValueAtTime(
+      frequency,audio.currentTime
+    );
+
+    oscillator.frequency.exponentialRampToValueAtTime(
+      Math.max(20,end),audio.currentTime+duration
+    );
+
+    gain.gain.setValueAtTime(.06,audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+      .0001,audio.currentTime+duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime+duration);
+  } catch {}
+}
+
+/* ============================================================
+   2. WORLD DATABASE
+   ============================================================ */
+
+const WORLD=[
+  {
+    id:0,name:"Crownless Vault",short:"Vault",
+    x:12,y:79,kind:"Ruin",
+    desc:"A royal tomb opened from the outside. Your own epitaph has been carefully chiseled away.",
+    voice:"Mira: I was hoping for silver. Instead I found an emperor with no boots.",
+    links:[1,2]
+  },
+  {
+    id:1,name:"Gallowsmere",short:"Gallowsmere",
+    x:28,y:88,kind:"Village",
+    desc:"Cottages cluster beneath a gallows converted into a grain lift. Nobody remembers who gave the order to build it.",
+    voice:"The miller: A banner is just cloth until somebody tells you what it costs.",
+    links:[0,2,3]
+  },
+  {
+    id:2,name:"The Cinder Road",short:"Cinder Road",
+    x:25,y:63,kind:"Wilderness",
+    desc:"Black pines grow through the abandoned highway. Some bear the names of soldiers who never returned.",
+    voice:"A charcoal burner: The old king burned forests. The new one taxes the ashes.",
+    links:[0,1,3,4],
+    encounter:0
+  },
+  {
+    id:3,name:"Blackroot Bastion",short:"Blackroot",
+    x:42,y:75,kind:"Stronghold",
+    desc:"The old western garrison still bears your crest beneath layers of white paint.",
+    voice:"Captain Merrow: I know what you were. Tell me what you intend to become.",
+    links:[1,2,5,6],
+    encounter:1,seal:1
+  },
+  {
+    id:4,name:"The Saltmarket",short:"Saltmarket",
+    x:12,y:43,kind:"Port",
+    desc:"White sails crowd a salt-stained harbor. Merchants trade information more eagerly than fish.",
+    voice:"A broker: The Crown owes money to everyone except the dead. You may be an exception.",
+    links:[2,5,7],
+    need:1
+  },
+  {
+    id:5,name:"The Drowned Mint",short:"Drowned Mint",
+    x:30,y:43,kind:"Dungeon",
+    desc:"Water pours through the royal counting rooms. The coins beneath the surface bear two different kings.",
+    voice:"An inscription reads: The price of peace is collected in years.",
+    links:[3,4,7],need:1,
+    encounter:2
+  },
+  {
+    id:6,name:"The Thornwood",short:"Thornwood",
+    x:54,y:55,kind:"Forest",
+    desc:"Red leaves whisper in windless groves. Abandoned watchtowers lean together like conspirators.",
+    voice:"A woodsman: The trees can tell when a monarch lies. They have had practice.",
+    links:[3,8,9],need:1,
+    encounter:3
+  },
+  {
+    id:7,name:"Saltwatch Citadel",short:"Saltwatch",
+    x:30,y:21,kind:"Stronghold",
+    desc:"At high tide the road disappears. The admirals have turned a refuge into a private kingdom.",
+    voice:"Admiral Sorell: Mercy is expensive. I would like to see your accounts.",
+    links:[4,5,8],need:1,
+    encounter:4,seal:2
+  },
+  {
+    id:8,name:"Lantern Abbey",short:"Abbey",
+    x:51,y:30,kind:"Settlement",
+    desc:"Monks keep thousands of candles burning for unnamed children. One candle has your name upon it.",
+    voice:"Sister Enna: The saints are not sleeping, my lord. Someone is keeping them alive.",
+    links:[6,7,9,10],need:2
+  },
+  {
+    id:9,name:"The Glass Orchard",short:"Orchard",
+    x:69,y:70,kind:"Ruins",
+    desc:"Translucent fruit hangs from petrified branches. Each piece contains somebody else's memory.",
+    voice:"A cracked tablet: There was no curse until the first crown was made.",
+    links:[6,8,10,13],need:2,
+    encounter:5
+  },
+  {
+    id:10,name:"Hallowspire",short:"Hallowspire",
+    x:72,y:43,kind:"Stronghold",
+    desc:"A fortress built around an enormous bell. It rings whenever a citizen's allotted lifespan is shortened.",
+    voice:"Lady Ilyra: You ordered this bell cast. Do you truly not remember?",
+    links:[8,9,11,12],need:2,
+    encounter:6,seal:3
+  },
+  {
+    id:11,name:"The King's Crossing",short:"Crossing",
+    x:70,y:20,kind:"Royal road",
+    desc:"Merchants and deserters share a final bridge into the heartland. Every house flies a different banner.",
+    voice:"A deserter: I did not abandon my people. I abandoned a uniform.",
+    links:[10,12,14],need:3
+  },
+  {
+    id:12,name:"The Hollow Archive",short:"Archive",
+    x:87,y:57,kind:"Hidden archive",
+    desc:"Behind a false wall lie the private journals of your lost council. The handwriting grows increasingly desperate.",
+    voice:"Your last entry reads: If I return believing myself innocent, do not believe me.",
+    links:[10,11,13],need:3,secret:true,
+    encounter:7
+  },
+  {
+    id:13,name:"Pilgrim's Rest",short:"Pilgrim Rest",
+    x:86,y:82,kind:"Hidden refuge",
+    desc:"Families displaced by both regimes have founded a tiny republic among the ruins.",
+    voice:"The elder: We remember your wars, Vael. We remember the peace that followed them, too.",
+    links:[9,12],need:2,secret:true
+  },
+  {
+    id:14,name:"Vesper Crown",short:"Vesper Crown",
+    x:89,y:20,kind:"Capital",
+    desc:"Your old capital has become a radiant city. Beneath the palace, a machine beats like a second heart.",
+    voice:"Queen Ysabet: The kingdom survived you. Now help me discover whether it can survive without you.",
+    links:[11],need:3,
+    encounter:8
+  }
+];
+
+const ENCOUNTERS=[
+  {
+    name:"The Toll Collectors",difficulty:0,
+    foes:["Road Warden","Crossbowman"],
+    intro:"The collectors demand a year's income from a starving family.",
+    reward:35
+  },
+  {
+    name:"The White Garrison",difficulty:1,
+    foes:["Captain Merrow","Pikeman","Chapel Adept"],
+    intro:"Merrow refuses to kneel before a dead ruler. Take the gate.",
+    reward:80
+  },
+  {
+    name:"Coins for the Dead",difficulty:1,
+    foes:["Mint Guard","Royal Auditor","Drowned Knight"],
+    intro:"The royal auditors are destroying records of an impossible debt.",
+    reward:55
+  },
+  {
+    name:"The Briar Compact",difficulty:1,
+    foes:["Briar Scout","Forest Witch","Axeman"],
+    intro:"A rebel faction believes every ruler must be removed, including you.",
+    reward:55
+  },
+  {
+    name:"The Admiral's Price",difficulty:2,
+    foes:["Admiral Sorell","Salt Knight","Tide Reader"],
+    intro:"Sorell has imprisoned the coastal council. Her marines hold the seawall.",
+    reward:100
+  },
+  {
+    name:"Memories of Glass",difficulty:2,
+    foes:["Orchard Keeper","Mirror Knight","Glass Oracle"],
+    intro:"The guardians protect the memories stolen from your former council.",
+    reward:75
+  },
+  {
+    name:"The Bell of Years",difficulty:3,
+    foes:["Lady Ilyra","Bell Marshal","Court Magus"],
+    intro:"Ilyra believes your death once saved the realm. She will not hesitate to repeat it.",
+    reward:135
+  },
+  {
+    name:"The Final Testament",difficulty:3,
+    foes:["Silent Witness","Council Shade","Oathkeeper"],
+    intro:"The final testimony is protected by the echoes of your former companions.",
+    reward:100
+  },
+  {
+    name:"A Crown of Borrowed Years",difficulty:4,
+    foes:["Queen Ysabet","Lord Regent","Crown Custodian"],
+    intro:"The regent activates the ancient engine. The Queen draws her sword, uncertain which of you she must stop.",
+    reward:250
+  }
+];
+
+/* ============================================================
+   3. ABILITIES AND ELEMENTS
+   ============================================================ */
+
+const AFFINITIES=["Iron","Ember","Gale","Tide","Veil","Dawn"];
+
+const ADVANTAGE={
+  Iron:"Gale",
+  Gale:"Tide",
+  Tide:"Ember",
+  Ember:"Iron",
+  Veil:"Dawn",
+  Dawn:"Veil"
+};
+
+const COLORS={
+  Iron:"#c6cbd1",
+  Ember:"#ea8b65",
+  Gale:"#9fd6a9",
+  Tide:"#79bade",
+  Veil:"#bc96e2",
+  Dawn:"#f1d88f"
+};
+
+const SYMBOLS={
+  Iron:"⚔",Ember:"✦",Gale:"➶",
+  Tide:"◈",Veil:"☾",Dawn:"☀"
+};
+
+function affinityLabel(a) {
+  return `<span style="color:${COLORS[a]||"#fff"}">
+    ${SYMBOLS[a]||""} ${esc(a)}</span>`;
+}
+
+function ability(
+  id,name,affinity,effect,power,cost,target,description,
+  animation="slash",magic=false
+) {
+  return {
+    id,name,affinity,effect,power,cost,target,description,
+    animation,magic,image:"",duration:2
+  };
+}
+
+const BASE_SKILLS=[
+  ability("cut","Measured Cut","Iron","damage",8,0,"enemy",
+    "A reliable physical strike."),
+  ability("shield","Hold the Line","Iron","guard",16,1,"ally",
+    "Grant an ally a protective barrier.","pulse"),
+  ability("hammer","Bellbreaker","Iron","stun",13,3,"enemy",
+    "Strike hard and deny the target its next action."),
+  ability("cleave","Crown Splitter","Iron","damage",13,3,"allEnemies",
+    "A sweeping attack against the opposing formation."),
+  ability("pierce","Needle Arrow","Gale","damage",10,0,"enemy",
+    "A fast, accurate ranged strike."),
+  ability("bleed","Briar Volley","Gale","bleed",8,2,"enemy",
+    "Inflict damage and two turns of bleeding."),
+  ability("wind","Storm Passage","Gale","haste",5,2,"allAllies",
+    "Increase the party's speed for two rounds.","rise",true),
+  ability("gale","Tempest Arc","Gale","damage",16,3,"allEnemies",
+    "Strike every enemy with cutting wind.","pulse",true),
+  ability("spark","Coal Spark","Ember","damage",7,0,"enemy",
+    "A simple magical bolt.","flash",true),
+  ability("burn","Ash Brand","Ember","burn",11,2,"enemy",
+    "Set an enemy alight for two turns.","flash",true),
+  ability("flare","Furnace Gate","Ember","damage",19,3,"allEnemies",
+    "Unleash a wave of heat.","pulse",true),
+  ability("tide","Cold Current","Tide","damage",8,0,"enemy",
+    "A concentrated lance of water.","flash",true),
+  ability("heal","River Mercy","Tide","heal",18,2,"ally",
+    "Restore one living ally's health.","rise",true),
+  ability("wash","Saltwater Rite","Tide","cleanse",10,2,"allAllies",
+    "Remove harmful conditions and restore a little health.","rise",true),
+  ability("frost","Winter Sentence","Tide","weaken",11,2,"enemy",
+    "Damage an enemy and reduce its power.","pulse",true),
+  ability("veil","Whisper Knife","Veil","damage",8,0,"enemy",
+    "A blade of condensed shadow.","slash",true),
+  ability("curse","Unmaking","Veil","weaken",13,2,"enemy",
+    "Weaken a dangerous opponent.","flash",true),
+  ability("drain","Borrowed Breath","Veil","drain",13,2,"enemy",
+    "Restore health equal to half the damage dealt.","pulse",true),
+  ability("night","Night Parliament","Veil","damage",17,3,"allEnemies",
+    "A chorus of accusations strikes the enemy party.","pulse",true),
+  ability("ray","Lantern Ray","Dawn","damage",8,0,"enemy",
+    "A light spell that requires no focus.","flash",true),
+  ability("bless","Golden Oath","Dawn","guard",22,2,"allAllies",
+    "Shield every living party member.","pulse",true),
+  ability("rally","Second Sunrise","Dawn","heal",15,3,"allAllies",
+    "Restore health to all living allies.","rise",true),
+  ability("revive","Recall the Fallen","Dawn","revive",30,4,"fallen",
+    "Return a fallen companion to battle.","rise",true),
+  ability("dagger","Hidden Steel","Iron","bleed",7,1,"enemy",
+    "An inexpensive attack that opens a wound."),
+  ability("lance","Thunder Lance","Gale","stun",14,3,"enemy",
+    "A disabling lightning strike.","flash",true),
+  ability("vow","Unbroken Vow","Dawn","cleanse",16,3,"allAllies",
+    "A stronger group recovery and cleansing rite.","rise",true)
+];
+
+/* ============================================================
+   4. FOLLOWER DATABASE
+   ============================================================ */
+
+const PEOPLE=[
+  ["mira","Mira Vey","Grave Robber","Royal Spymaster",0,
+   "Veil",74,15,7,18,10,
+   ["cut","dagger","drain"],"night",
+   "Mischievous, observant and stubbornly practical.",
+   "Opened your tomb to pay her sister's apprenticeship debt.",
+   "Fast ambushes and sustained damage.","Fragile under direct attacks."],
+
+  ["odan","Odan Marr","Deserter","Banner Knight",1,
+   "Iron",106,15,15,8,5,
+   ["cut","shield","hammer"],"cleave",
+   "Patient, protective and troubled by orders.",
+   "Abandoned the royal army after refusing to burn a village.",
+   "Excellent physical protection.","Slow and vulnerable to Ember."],
+
+  ["enna","Enna Vale","Hedge Healer","Abbess of Rivers",1,
+   "Tide",77,8,8,12,19,
+   ["tide","heal","wash"],"revive",
+   "Warm, sharp-tongued and fiercely independent.",
+   "Keeps a clandestine infirmary for people the Crown calls traitors.",
+   "Efficient restoration and cleansing.","Low physical defense."],
+
+  ["tovin","Tovin Reed","Charcoal Hunter","Ash Ranger",2,
+   "Gale",79,17,8,17,8,
+   ["pierce","bleed","wind"],"gale",
+   "Quiet, curious and uncomfortable with praise.",
+   "Mapped the ruined roads while searching for his missing father.",
+   "Speed and bleeding attacks.","Weak against heavy Iron attacks."],
+
+  ["bram","Bram Kest","Village Smith","Furnace Marshal",3,
+   "Ember",100,18,12,7,10,
+   ["cut","burn","shield"],"flare",
+   "Blunt, inventive and suspicious of nobility.",
+   "His forge once produced the chains used to imprison you.",
+   "Durable close-range combat.","Poor speed and Tide resistance."],
+
+  ["ysel","Ysel Thorn","Court Scribe","Runic Chancellor",3,
+   "Dawn",73,7,8,13,20,
+   ["ray","bless","heal"],"rally",
+   "Formal, ambitious and quietly compassionate.",
+   "Stole the original text of the kingdom's founding treaty.",
+   "Strong magical barriers.","Limited direct physical damage."],
+
+  ["cass","Cass Orlen","Dock Duelist","Tide Corsair",4,
+   "Tide",84,17,9,16,11,
+   ["cut","frost","dagger"],"wash",
+   "Charming, theatrical and dangerously competitive.",
+   "Seeks the admiral who abandoned his ship during a storm.",
+   "Flexible attacks and debuffs.","Average endurance."],
+
+  ["neve","Neve Silt","Salt Witch","Storm Matron",4,
+   "Tide",75,8,7,14,21,
+   ["tide","frost","heal"],"lance",
+   "Wry, distant and fond of impossible wagers.",
+   "Was exiled for predicting the drowning of the old mint.",
+   "High magic and control.","Easily wounded by weapon users."],
+
+  ["galen","Galen Pike","Tax Fugitive","People's Marshal",5,
+   "Iron",98,16,13,11,7,
+   ["cut","shield","dagger"],"hammer",
+   "Principled, irritable and unexpectedly funny.",
+   "Destroyed his own ledgers instead of collecting a famine tax.",
+   "Reliable frontline fighter.","Few magical options."],
+
+  ["orla","Orla Finch","Coin Diviner","Oracle of Debt",5,
+   "Veil",70,8,7,16,22,
+   ["veil","curse","drain"],"night",
+   "Playful, calculating and impossible to intimidate.",
+   "Can hear the final promise made by a coin's previous owner.",
+   "Debuffs, draining and powerful spells.","Very low base health."],
+
+  ["ivar","Ivar Holt","Woodland Scout","Greenwood Captain",6,
+   "Gale",85,18,10,16,8,
+   ["pierce","bleed","shield"],"wind",
+   "Reserved, duty-bound and fiercely loyal to his community.",
+   "Guarded the last unclaimed forest against three armies.",
+   "Strong ranged attacker.","Limited healing and spell power."],
+
+  ["sable","Sable Wren","Briar Rebel","Thorn Commander",6,
+   "Ember",83,17,8,17,12,
+   ["cut","burn","bleed"],"flare",
+   "Defiant, impatient and unafraid to challenge Vael.",
+   "Founded a rebel cell after the Crown seized her family's orchard.",
+   "Multiple damage-over-time effects.","Requires protection against concentrated attacks."],
+
+  ["daro","Daro Venn","Harbor Guard","Admiral of Ash",7,
+   "Iron",113,17,17,6,6,
+   ["cut","shield","hammer"],"bless",
+   "Gruff, steadfast and secretly sentimental.",
+   "Spent twenty years guarding a door no officer would explain.",
+   "Exceptional durability.","Lowest speed among the company."],
+
+  ["linn","Linn Aster","Signal Mage","Beacon Sorcerer",7,
+   "Ember",72,8,8,15,22,
+   ["spark","burn","wind"],"flare",
+   "Restless, optimistic and obsessed with ancient machines.",
+   "Decoded a military message sent ninety-three years ago.",
+   "Excellent magical offense.","Needs allies to keep enemies away."],
+
+  ["pell","Pell Ardin","Novice Monk","Sunlit Justiciar",8,
+   "Dawn",88,12,12,10,17,
+   ["ray","heal","shield"],"revive",
+   "Earnest and brave, but prone to moral certainty.",
+   "Left the abbey when he discovered its records had been altered.",
+   "Versatile support and recovery.","Less specialized than other healers."],
+
+  ["vera","Vera Quill","Forbidden Scholar","Keeper of Names",8,
+   "Veil",74,7,8,13,23,
+   ["veil","curse","heal"],"night",
+   "Bookish, determined and alarmingly fearless.",
+   "Memorized an entire forbidden book before it was burned.",
+   "Exceptional magical affinity.","Very susceptible to physical pressure."],
+
+  ["jory","Jory Fen","Glass Artisan","Mirror Warden",9,
+   "Tide",89,13,13,12,16,
+   ["tide","shield","frost"],"wash",
+   "Gentle, meticulous and reluctant to fight.",
+   "Made prosthetic eyes for wounded soldiers of both sides.",
+   "Balanced defense and control.","No outstanding offensive stat."],
+
+  ["rhea","Rhea Sol","Exiled Herald","Voice of Dawn",9,
+   "Dawn",82,11,9,15,19,
+   ["ray","bless","wind"],"rally",
+   "Magnetic, proud and unexpectedly self-critical.",
+   "Once proclaimed your execution before learning the truth.",
+   "Party-wide buffs and restoration.","Needs focus to reach full potential."],
+
+  ["kerr","Kerr Rook","Bell Guard","Last Castellan",10,
+   "Iron",112,19,16,8,7,
+   ["cut","hammer","shield"],"cleave",
+   "Disciplined, patient and incapable of abandoning a post.",
+   "Served the fortress for decades without knowing what its bell measured.",
+   "Heavy attacks and armor.","Vulnerable to powerful magic."],
+
+  ["alys","Alys Morn","Royal Envoy","Crownless Regent",11,
+   "Dawn",91,13,12,14,19,
+   ["ray","curse","heal"],"vow",
+   "Diplomatic, skeptical and disarmingly honest.",
+   "Was ordered to assassinate you. She would prefer to hear your argument first.",
+   "Powerful hybrid support.","Several skills compete for focus."]
+];
+
+const SKIN=["#d9a27c","#a9694f","#e7bc98","#80503f","#c28b69"];
+const HAIR=["#392c30","#a65e3d","#d2b77a","#302b2c","#b5b3ac","#673e33"];
+const CLOTH=["#4c786b","#864b51","#536886","#764d76","#85683b","#355e68"];
+
+function makeCharacter(row,i) {
+  const [
+    id,name,role,promotion,location,affinity,
+    hp,power,defense,speed,magic,
+    skills,advancedSkill,personality,backstory,
+    strength,weakness
+  ]=row;
+
+  return {
+    id,name,role,affinity,
+    stats:{hp,power,defense,speed,magic},
+    skills,
+    personality,backstory,strength,weakness,
+    recruit:{
+      location,
+      seals:WORLD[location].need||0,
+      renown:0,
+      requiresWin:[3,5,6,7,9,10].includes(location)
+    },
+    appearance:{
+      skin:SKIN[i%SKIN.length],
+      hair:HAIR[(i*5+1)%HAIR.length],
+      cloth:CLOTH[(i*7+2)%CLOTH.length],
+      style:i%6,
+      image:""
+    },
+    stages:[{
+      name:promotion,
+      level:2,
+      seals:1,
+      stats:{
+        hp:18+i%4*3,
+        power:2+i%3,
+        defense:2,
+        speed:1+i%2,
+        magic:3
+      },
+      skills:[advancedSkill],
+      color:COLORS[affinity],
+      image:""
+    }]
+  };
+}
+
+const BASE_PACK={
+  version:1,
+  characters:PEOPLE.map(makeCharacter),
+  skills:BASE_SKILLS
+};
+
+let pack=clone(BASE_PACK);
+
+const character=id=>pack.characters.find(c=>c.id===id);
+const skill=id=>pack.skills.find(s=>s.id===id);
+
+/* ============================================================
+   5. CONTENT VALIDATION
+   ============================================================ */
+
+const EFFECTS=[
+  "damage","heal","guard","burn","bleed","stun",
+  "weaken","haste","cleanse","drain","revive"
+];
+
+const TARGETS=[
+  "enemy","allEnemies","ally","allAllies","self","fallen"
+];
+
+const STAT_KEYS=["hp","power","defense","speed","magic"];
+
+function validImage(value) {
+  return value==="" ||
+    (typeof value==="string" &&
+    /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(value)
+    && value.length<3000000);
+}
+
+function validatePack(data) {
+  const errors=[];
+
+  if(!data || data.version!==1 ||
+    !Array.isArray(data.characters) ||
+    !Array.isArray(data.skills)) {
+    return ["Expected a version 1 content pack with characters and skills."];
+  }
+
+  if(data.characters.length<1)
+    errors.push("At least one character is required.");
+
+  if(data.characters.length>200 || data.skills.length>400)
+    errors.push("Pack exceeds the supported content limits.");
+
+  const allSkills=new Set();
+  const allPeople=new Set();
+
+  const numeric=(v,min,max)=>
+    typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
+
+  const validId=id=>
+    typeof id==="string"&&/^[a-z][a-z0-9_]{0,39}$/.test(id);
+
+  const color=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
+
+  function checkStats(stats,label,stage=false) {
+    for(const key of STAT_KEYS) {
+      if(!numeric(stats?.[key],stage?0:1,key==="hp"?1000:250))
+        errors.push(`${label}: invalid ${key}.`);
+    }
+  }
+
+  for(const s of data.skills) {
+    if(!s||typeof s!=="object") {
+      errors.push("Invalid ability record.");
+      continue;
+    }
+
+    const label=s.name||s.id||"Ability";
+
+    if(!validId(s.id)||allSkills.has(s.id))
+      errors.push(`${label}: missing, duplicate or invalid ID.`);
+
+    allSkills.add(s.id);
+
+    if(typeof s.name!=="string"||!s.name.trim())
+      errors.push(`${label}: name required.`);
+
+    if(typeof s.description!=="string"||!s.description.trim())
+      errors.push(`${label}: description required.`);
+
+    if(!AFFINITIES.includes(s.affinity))
+      errors.push(`${label}: unknown affinity.`);
+
+    if(!EFFECTS.includes(s.effect))
+      errors.push(`${label}: unknown effect.`);
+
+    if(!TARGETS.includes(s.target))
+      errors.push(`${label}: invalid target type.`);
+
+    if(!numeric(s.cost,0,6)||!Number.isInteger(s.cost))
+      errors.push(`${label}: focus cost must be an integer from 0 to 6.`);
+
+    if(!numeric(s.power,0,500))
+      errors.push(`${label}: power must be between 0 and 500.`);
+
+    if(!Number.isInteger(s.duration)||!numeric(s.duration,1,10))
+      errors.push(`${label}: duration must be 1–10 turns.`);
+
+    if(typeof s.magic!=="boolean")
+      errors.push(`${label}: magic must be true or false.`);
+
+    if(!["flash","slash","pulse","rise"].includes(s.animation))
+      errors.push(`${label}: animation must be flash, slash, pulse or rise.`);
+
+    if(!validImage(s.image))
+      errors.push(`${label}: image must be an imported local image.`);
+
+    const support=["heal","guard","cleanse","haste"].includes(s.effect);
+
+    if(s.effect==="revive" && s.target!=="fallen")
+      errors.push(`${label}: revival must target fallen.`);
+
+    if(support&&!["ally","allAllies","self"].includes(s.target))
+      errors.push(`${label}: support effects require friendly targets.`);
+
+    if(!support&&s.effect!=="revive"&&
+      !["enemy","allEnemies"].includes(s.target))
+      errors.push(`${label}: attacks require enemy targets.`);
+  }
+
+  for(const c of data.characters) {
+    if(!c||typeof c!=="object") {
+      errors.push("Invalid character record.");
+      continue;
+    }
+
+    const label=c.name||c.id||"Character";
+
+    if(!validId(c.id)||allPeople.has(c.id))
+      errors.push(`${label}: missing, duplicate or invalid ID.`);
+
+    allPeople.add(c.id);
+
+    for(const key of [
+      "name","role","personality","backstory","strength","weakness"
+    ]) {
+      if(typeof c[key]!=="string"||!c[key].trim())
+        errors.push(`${label}: ${key} is required.`);
+    }
+
+    if(!AFFINITIES.includes(c.affinity))
+      errors.push(`${label}: invalid affinity.`);
+
+    checkStats(c.stats,label);
+
+    if(!Array.isArray(c.skills)||!c.skills.length)
+      errors.push(`${label}: at least one skill is required.`);
+    else {
+      for(const id of c.skills) {
+        if(!allSkills.has(id))
+          errors.push(`${label}: unknown skill '${id}'.`);
+      }
+
+      if(!c.skills.some(id=>{
+        const s=data.skills.find(s=>s?.id===id);
+        return s && s.cost===0 &&
+          ["enemy","allEnemies"].includes(s.target);
+      })) errors.push(`${label}: include a free attack.`);
+    }
+
+    const r=c.recruit;
+
+    if(!r||!Number.isInteger(r.location)||!WORLD[r.location]||
+      !Number.isInteger(r.seals)||!numeric(r.seals,0,3)||
+      !numeric(r.renown,0,99999)||
+      typeof r.requiresWin!=="boolean") {
+      errors.push(`${label}: invalid recruitment conditions.`);
+    } else if(r.requiresWin&&WORLD[r.location].encounter===undefined) {
+      errors.push(`${label}: selected recruit location has no battle.`);
+    }
+
+    const a=c.appearance;
+
+    if(!a||!color(a.skin)||!color(a.hair)||!color(a.cloth)||
+      !Number.isInteger(a.style)||!numeric(a.style,0,5)||
+      !validImage(a.image)) {
+      errors.push(`${label}: invalid appearance or local portrait.`);
+    }
+
+    if(!Array.isArray(c.stages)) {
+      errors.push(`${label}: stages must be an array.`);
+      continue;
+    }
+
+    for(const stage of c.stages) {
+      if(!stage || !stage.name ||
+        !Number.isInteger(stage.level)||!numeric(stage.level,1,30)||
+        !Number.isInteger(stage.seals)||!numeric(stage.seals,0,3)||
+        !color(stage.color)||!validImage(stage.image)) {
+        errors.push(`${label}: invalid advancement stage.`);
+        continue;
+      }
+
+      checkStats(stage.stats,label+" advancement",true);
+
+      if(!Array.isArray(stage.skills)||
+        stage.skills.some(id=>!allSkills.has(id)))
+        errors.push(`${label}: invalid advancement skills.`);
+    }
+  }
+
+  // Campaign-critical references.
+  if(!allPeople.has("mira"))
+    errors.push("Mira is the campaign's opening companion and must exist.");
+
+  for(const id of ["cut","spark","pierce","tide","ray","veil",
+    "burn","shield","curse","heal","hammer"]) {
+    if(!allSkills.has(id))
+      errors.push(`Campaign combat requires the skill '${id}'.`);
+  }
+
+  return errors;
+}
+
+try {
+  const savedPack=readStorage(PACK_KEY,BASE_PACK);
+  if(validatePack(savedPack).length===0) pack=savedPack;
+} catch {
+  pack=clone(BASE_PACK);
+}
+
+/* ============================================================
+   6. ORIGINAL SVG PORTRAIT GENERATOR
+   ============================================================ */
+
+function crest() {
+  return `<svg class="crest" viewBox="0 0 160 165">
+    <path d="M80 5L145 39V105L80 157L15 105V39Z"
+      fill="#18242c" stroke="#b7975b" stroke-width="2"/>
+    <path d="M80 17L133 45V97L80 143L27 97V45Z"
+      fill="none" stroke="#65573d"/>
+    <path d="M33 52L59 75L80 35L101 75L127 52L116 110H44Z"
+      fill="#a98954" stroke="#f0d291" stroke-width="2"/>
+    <path d="M80 35L71 77L86 87L75 110H57L75 89L62 73Z"
+      fill="#18242c"/>
+    <path d="M43 100H117V110H43Z" fill="#d7b778"/>
+    <circle cx="80" cy="115" r="4" fill="#b65450"/>
+    <path d="M80 121V133" stroke="#d8b878" stroke-width="2"/>
+  </svg>`;
+}
+
+function portrait(c,stage=0,size="") {
+  const a=c.appearance;
+  const advanced=stage>0?c.stages?.[stage-1]:null;
+  const image=advanced?.image||a.image;
+
+  let inner="";
+
+  if(image&&validImage(image)) {
+    inner=`<img src="${esc(image)}" alt="${esc(c.name)}">`;
+  } else {
+    const skin=esc(a.skin),hair=esc(a.hair);
+    const cloth=esc(advanced?.color||a.cloth);
+    const style=a.style;
+    const ink="#22252c";
+
+    const styles=[
+      `<path d="M25 40Q20 13 47 12Q77 8 78 39L63 27L42 35L32 29Z" fill="${hair}"/>`,
+      `<path d="M24 67Q13 40 27 21Q45 4 68 20Q85 35 74 73L63 59L67 31L38 26L30 60Z" fill="${hair}"/>`,
+      `<path d="M23 38Q24 12 47 13Q72 6 77 37L64 28L53 31L38 24L33 35Z" fill="${hair}"/>
+       <circle cx="62" cy="13" r="10" fill="${hair}"/>`,
+      `<path d="M27 36Q25 15 50 14Q73 14 75 36L62 28L52 29L43 23L33 29Z" fill="${hair}"/>
+       <path d="M31 55L39 66L50 73L63 66L69 55L59 59L49 57L40 59Z" fill="${hair}"/>`,
+      `<path d="M17 41Q23 7 48 8Q75 8 83 39L70 35L54 23L29 35Z" fill="${cloth}"/>
+       <path d="M20 35Q48 24 81 36L81 41L20 42Z" fill="#d0b67e"/>`,
+      `<path d="M23 44Q14 16 44 14Q72 8 79 31L66 25L49 34L30 32L28 48Z" fill="${hair}"/>
+       <path d="M59 31L55 47L66 41" fill="${hair}"/>`
+    ];
+
+    inner=`<svg viewBox="0 0 100 100" role="img"
+      aria-label="${esc(c.name)}">
+      <rect width="100" height="100" fill="#192731"/>
+      <path d="M0 0H100V70L50 92L0 70Z" fill="${cloth}" opacity=".35"/>
+      <circle cx="50" cy="43" r="36" fill="none"
+        stroke="#dfc789" stroke-width="1" opacity=".32"/>
+      <path d="M0 100L7 82L31 69H69L93 82L100 100Z"
+        fill="${cloth}" stroke="${ink}" stroke-width="2"/>
+      <path d="M38 56H62V76L50 86L38 76Z" fill="${skin}"/>
+      <path d="M38 60H62V68L48 73L38 68Z" fill="#0003"/>
+      <path d="M28 32Q29 16 50 17Q71 16 72 32V47
+        Q70 60 58 67L49 70L39 66L29 55Z"
+        fill="${skin}" stroke="${ink}" stroke-width="1.4"/>
+      <path d="M29 37L35 52L47 66L39 64L30 54Z" fill="#0002"/>
+      <path d="M26 39Q20 37 24 48L29 51M73 39Q80 38 76 48L71 51"
+        fill="${skin}" stroke="${ink}"/>
+      ${styles[style]||styles[0]}
+      <path d="M34 39L44 38M56 38L66 40"
+        stroke="${hair}" stroke-width="2.4"/>
+      <path d="M34 43L44 43M56 43L66 43"
+        stroke="${ink}" stroke-width="2"/>
+      <circle cx="${39+style%2}" cy="44" r="2" fill="#293640"/>
+      <circle cx="${61-style%2}" cy="44" r="2" fill="#293640"/>
+      <path d="M49 43L46 52L52 52"
+        fill="none" stroke="#804c42" stroke-width="1.2"/>
+      <path d="M42 58Q50 ${style%2?61:56} 58 58"
+        fill="none" stroke="#783e3d" stroke-width="1.7"/>
+      ${style===0?`<path d="M63 33L57 49" stroke="#a46759" stroke-width="1.5"/>`:""}
+      <path d="M29 69L50 85L71 69L78 79L50 97L22 79Z"
+        fill="#172630" stroke="#c6aa71" stroke-width="1.5"/>
+      <path d="M49 85L54 91L49 97L44 91Z" fill="${COLORS[c.affinity]||"#ddd"}"/>
+      ${advanced?`
+        <path d="M16 81L24 71L34 77L29 93L11 90Z
+                 M84 81L76 71L66 77L71 93L89 90Z"
+          fill="#b69a62" stroke="#f1d697"/>
+        <path d="M50 5L55 12L50 19L45 12Z" fill="#f9d78e"/>
+      `:""}
+    </svg>`;
+  }
+
+  return `<div class="portrait ${size} ${advanced?"promoted":""}">
+    ${inner}</div>`;
+}
+
+/* ============================================================
+   7. CAMPAIGN STATE, PROGRESSION AND SAVING
+   ============================================================ */
+
+let game=null;
+let screen="menu";
+let battle=null;
+let detailId=null;
+let lastScreen="menu";
+let selectedNode=null;
+let battleTimer=null;
+
+function newGame() {
+  return {
+    version:1,
+    location:0,
+    recruited:["mira"],
+    party:["mira"],
+    members:{mira:{xp:0,stage:0}},
+    victories:[],
+    visited:[0],
+    discovered:[],
+    policies:{},
+    renown:0,
+    silver:75,
+    pending:null,
+    ending:null,
+    tutorial:false
+  };
+}
+
+function sealCount(g=game) {
+  return [3,7,10].filter(id=>g.victories.includes(id)).length;
+}
+
+function levelOf(member) {
+  return Math.min(30,1+Math.floor(member.xp/40));
+}
+
+function getProfile(c,member={xp:0,stage:0}) {
+  const level=levelOf(member);
+  const stats={...c.stats};
+
+  stats.hp+=(level-1)*7;
+  stats.power+=(level-1)*2;
+  stats.defense+=level-1;
+  stats.speed+=Math.floor((level-1)/2);
+  stats.magic+=(level-1)*2;
+
+  const skills=[...c.skills];
+  let role=c.role;
+
+  for(let i=0;i<member.stage&&i<c.stages.length;i++) {
+    const stage=c.stages[i];
+
+    role=stage.name;
+
+    for(const key of STAT_KEYS)
+      stats[key]+=stage.stats[key];
+
+    skills.push(...stage.skills);
+  }
+
+  return {
+    level,stats,role,
+    skills:[...new Set(skills)]
+  };
+}
+
+function memberProfile(id) {
+  return getProfile(character(id),game.members[id]);
+}
+
+function validateSave(g) {
+  if(!g||g.version!==1||
+    !Number.isInteger(g.location)||!WORLD[g.location])
+    throw Error("Invalid campaign location or save version.");
+
+  for(const key of [
+    "recruited","party","victories","visited","discovered"
+  ]) {
+    if(!Array.isArray(g[key]))
+      throw Error("Missing save list: "+key);
+  }
+
+  if(!g.members||!g.policies||
+    !Number.isFinite(g.silver)||!Number.isFinite(g.renown))
+    throw Error("Invalid campaign state.");
+
+  if(g.party.length<1||g.party.length>3||
+    new Set(g.party).size!==g.party.length)
+    throw Error("Invalid active party.");
+
+  for(const id of g.recruited) {
+    if(!character(id))
+      throw Error("Missing follower: "+id+". Import its content pack first.");
+
+    const m=g.members[id];
+
+    if(!m||!Number.isFinite(m.xp)||m.xp<0||
+      !Number.isInteger(m.stage)||m.stage<0||
+      m.stage>character(id).stages.length)
+      throw Error("Invalid progression for "+id);
+  }
+
+  if(g.party.some(id=>!g.recruited.includes(id)))
+    throw Error("Party includes an unrecruited follower.");
+
+  if(g.pending!==null&&![3,7,10,14].includes(g.pending))
+    throw Error("Invalid pending story decision.");
+
+  return g;
+}
+
+function save(silent=false) {
+  if(!game) return;
+  const ok=writeStorage(SAVE_KEY,game);
+  if(ok&&!silent) notify("Campaign saved.");
+}
+
+function loadGame(data) {
+  const loaded=validateSave(clone(data));
+
+  clearTimeout(battleTimer);
+  battle=null;
+  game=loaded;
+  selectedNode=null;
+
+  screen=game.ending?"ending":game.pending!==null?"decision":"map";
+
+  render();
+}
+
+function recruitable(c) {
+  const r=c.recruit;
+  return game.location===r.location &&
+    sealCount()>=r.seals &&
+    game.renown>=r.renown &&
+    (!r.requiresWin||game.victories.includes(r.location));
+}
+
+function recruit(id) {
+  const c=character(id);
+
+  if(!c||game.recruited.includes(id)||!recruitable(c))return;
+
+  game.recruited.push(id);
+
+  game.members[id]={
+    xp:Math.max(0,sealCount()*40),
+    stage:0
+  };
+
+  if(game.party.length<3) game.party.push(id);
+
+  save(true);
+  notify(c.name+" has sworn a personal oath.");
+  sound(330,.25,660);
+  render();
+}
+
+function canAdvance(id) {
+  const c=character(id);
+  const m=game.members[id];
+  const stage=c.stages[m.stage];
+
+  return !!stage &&
+    levelOf(m)>=stage.level &&
+    sealCount()>=stage.seals;
+}
+
+function advance(id) {
+  if(!canAdvance(id))return;
+
+  game.members[id].stage++;
+  save(true);
+  sound(440,.4,880);
+  notify(character(id).name+" is now "+memberProfile(id).role+".");
+  render();
+}
+
+function toggleParty(id) {
+  if(!game.recruited.includes(id))return;
+
+  if(game.party.includes(id)) {
+    if(game.party.length===1)
+      return notify("Your party needs at least one follower.");
+
+    game.party=game.party.filter(x=>x!==id);
+  } else {
+    if(game.party.length>=3)
+      return notify("Remove one active follower before adding another.");
+
+    game.party.push(id);
+  }
+
+  save(true);
+  render();
+}
+
+/* ============================================================
+   8. INTERFACE AND WORLD MAP
+   ============================================================ */
+
+function header() {
+  return `<div class="header">
+    <div>
+      <div class="brand">♛ THE HOLLOW DIADEM</div>
+      ${game?`<small>
+        ${sealCount()}/3 seals · ${game.silver} silver ·
+        ${game.renown} influence
+      </small>`:""}
+    </div>
+
+    <div class="nav">
+      ${game&&!battle&&!game.pending&&!game.ending?`
+        ${button("Map","map","small")}
+        ${button("Company","company","small")}
+        ${button("Journal","journal","small")}
+        ${button("Save","save","small")}
+      `:""}
+      ${button("Guide","guide","small",!!battle)}
+      ${button("Settings","settings","small",!!battle)}
+      ${button("Menu","menu","small",!!battle)}
+    </div>
+  </div>`;
+}
+
+function menuScreen() {
+  const stored=readStorage(SAVE_KEY,null);
+
+  return `<div class="titleScreen">
+    <div class="titleBox">
+      ${crest()}
+      <div class="goldtext" style="letter-spacing:5px;font-size:.75em">
+        A TALE OF BROKEN SOVEREIGNTY
+      </div>
+      <h1>THE HOLLOW<br>DIADEM</h1>
+      <p class="muted">The kingdom remembers its conqueror.<br>
+      Its conqueror remembers nothing.</p>
+
+      <div class="buttons">
+        ${button("Begin a new reign","new","gold")}
+        ${button("Continue campaign","continue","",!stored)}
+        ${button("Import campaign","importSave")}
+        ${button("Content workshop","editor")}
+        ${button("Field guide","guide")}
+        ${button("Settings","settings")}
+        ${button("Run diagnostics","tests")}
+        ${button("Assets & credits","credits")}
+      </div>
+
+      <small>Offline edition · No account required</small>
+    </div>
+  </div>`;
+}
+
+function introScreen() {
+  return `<div class="story panel">
+    ${crest()}
+    <div class="goldtext">PROLOGUE · THE WRONG GRAVE</div>
+    <h2>Ninety-three years without a heartbeat.</h2>
+
+    <p>The last thing you remember is your closest advisor
+    pressing a silver nail through the center of your crown.</p>
+
+    <p>The next is a young woman holding a shovel over your head.</p>
+
+    <div class="quote">“If you are going to curse me,” she says,
+    “please wait until after I sell your boots.”</div>
+
+    <p>Your name is Vael. Once, the walls of seven provinces shook
+    when you spoke. Now a single word leaves you breathless.</p>
+
+    <p>The kingdom above is governed by Queen Ysabet, descendant
+    of the council that betrayed you. Her people live beneath
+    strange bells that measure something more precious than time.</p>
+
+    <p>You know how to break a kingdom. You are no longer certain
+    that is what you want.</p>
+
+    <div class="quote">Vael: “Find me a cloak, a map, and someone
+    brave enough to tell me when I am wrong.”<br>
+    Mira: “You already found the last one.”</div>
+
+    ${button("Rise from the tomb","begin","gold")}
+  </div>`;
+}
+
+function availableLocation(node) {
+  if((node.need||0)>sealCount())return false;
+
+  if(node.secret&&!game.discovered.includes(node.id))
+    return false;
+
+  return true;
+}
+
+function travel(id) {
+  const current=WORLD[game.location];
+  const destination=WORLD[id];
+
+  if(!destination||!current.links.includes(id))
+    return notify("Choose a connected road from your current location.");
+
+  if(!availableLocation(destination))
+    return notify("This road is still sealed.");
+
+  game.location=id;
+  selectedNode=null;
+
+  if(!game.visited.includes(id)) {
+    game.visited.push(id);
+    game.renown+=2;
+  }
+
+  save(true);
+  sound(220,.12,300);
+  render();
+}
+
+function worldArtwork() {
+  let art=`
+  <svg viewBox="0 0 1000 730" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="land" x1="0" x2="1" y1="0" y2="1">
+        <stop stop-color="#617b68"/>
+        <stop offset=".55" stop-color="#536b55"/>
+        <stop offset="1" stop-color="#745b46"/>
+      </linearGradient>
+      <pattern id="waves" width="48" height="32"
+        patternUnits="userSpaceOnUse">
+        <path d="M5 12Q14 7 23 12T41 12" fill="none"
+          stroke="#628c90" opacity=".24" stroke-width="2"/>
+      </pattern>
+    </defs>
+
+    <rect width="1000" height="730" fill="#23434b"/>
+    <rect width="1000" height="730" fill="url(#waves)"/>
+
+    <path d="M50 700L70 580L35 500L105 410L76 330L140 242
+      L213 240L220 115L340 83L393 130L478 67L585 81L660 40
+      L803 87L970 62L995 225L966 370L1000 470L951 700
+      L692 681L550 720L391 675L260 716Z"
+      fill="url(#land)" stroke="#ada176" stroke-width="7"/>
+
+    <path d="M481 565Q429 496 483 409T555 290Q560 212 645 156"
+      fill="none" stroke="#477d88" stroke-width="17"/>
+
+    <path d="M481 565Q429 496 483 409T555 290Q560 212 645 156"
+      fill="none" stroke="#8baea5" stroke-width="3"/>
+
+    <path d="M118 546L278 510L375 611L285 665L145 677Z"
+      fill="#79604d" opacity=".7"/>
+  `;
+
+  for(let i=0;i<65;i++) {
+    const x=420+(i*137)%270;
+    const y=275+(i*59)%240;
+
+    art+=`<path d="M${x} ${y}l-10 21h20Z"
+      fill="${i%2?"#2b5143":"#385a42"}"
+      stroke="#203e37" stroke-width="1"/>
+      <path d="M${x} ${y+19}v7" stroke="#543f34"
+      stroke-width="3"/>`;
+  }
+
+  for(let i=0;i<22;i++) {
+    const x=323+(i*131)%560;
+    const y=90+(i*37)%110;
+
+    art+=`<path d="M${x-20} ${y+21}L${x} ${y-18}
+      L${x+22} ${y+21}Z" fill="#71817a" stroke="#415652"/>
+      <path d="M${x-7} ${y-4}L${x} ${y-18}
+      L${x+8} ${y-4}L${x} ${y-7}Z" fill="#c7c1a7"/>`;
+  }
+
+  for(const node of WORLD) {
+    if(node.secret&&!game.discovered.includes(node.id)) continue;
+
+    for(const id of node.links) {
+      if(id<=node.id)continue;
+
+      const dest=WORLD[id];
+      if(dest.secret&&!game.discovered.includes(id))continue;
+
+      const accessible=availableLocation(node)&&availableLocation(dest);
+
+      art+=`<line x1="${node.x*10}" y1="${node.y*7.3}"
+        x2="${dest.x*10}" y2="${dest.y*7.3}"
+        stroke="${accessible?"#d2be89":"#49554a"}"
+        stroke-width="5" stroke-dasharray="10 7"
+        opacity=".8"/>`;
+    }
+  }
+
+  for(const node of WORLD) {
+    if(node.secret&&!game.discovered.includes(node.id))continue;
+
+    if(node.seal||node.id===14) {
+      const x=node.x*10;
+      const y=node.y*7.3-36;
+
+      art+=`<path d="M${x-25} ${y+12}v-32h9v8h7v-9h8v10
+        h10v-10h8v9h8v24Z"
+        fill="#a79b7b" stroke="#352f2d" stroke-width="2"/>
+        <path d="M${x-3} ${y+12}v-12h7v12" fill="#443e3b"/>
+        <path d="M${x} ${y-21}v-22l17 5l-17 6"
+        stroke="#493739" fill="#a95850" stroke-width="2"/>`;
+    }
+  }
+
+  art+=`<g fill="#e4d3a9" opacity=".52" font-size="21"
+    font-family="Georgia" letter-spacing="4">
+    <text x="99" y="685">ASHLANDS</text>
+    <text x="56" y="182">SALT COAST</text>
+    <text x="480" y="541">THORNWOOD</text>
+    <text x="690" y="67">THE HEARTLAND</text>
+  </g>
+  <g transform="translate(891 665)">
+    <path d="M0-34L7-5L0 29L-7-5Z" fill="#d9c594"/>
+    <path d="M-25 0L0-5L25 0L0 5Z" fill="#ab956a"/>
+    <text x="-7" y="-39" fill="#eddfb6" font-size="20">N</text>
+  </g></svg>`;
+
+  return art;
+}
+
+function worldScreen() {
+  const local=WORLD[game.location];
+
+  const nodes=WORLD.filter(n=>
+    !n.secret||game.discovered.includes(n.id)
+  ).map(n=>{
+    const current=n.id===game.location;
+    const clear=game.victories.includes(n.id);
+
+    return `<button class="mapnode
+      ${current?"current":""}
+      ${!availableLocation(n)?"closed":""}
+      ${clear?"cleared":""}"
+      style="left:${n.x}%;top:${n.y}%"
+      data-act="node:${n.id}">
+      ${current?"◆ ":clear?"✓ ":n.seal?"♜ ":""}
+      ${esc(n.short)}
+    </button>`;
+  }).join("");
+
+  const people=pack.characters.filter(c=>
+    c.recruit.location===game.location&&
+    !game.recruited.includes(c.id)
+  );
+
+  const encounter=local.encounter!==undefined?
+    ENCOUNTERS[local.encounter]:null;
+
+  const won=game.victories.includes(local.id);
+
+  const inspect=selectedNode!==null?
+    WORLD[selectedNode]:null;
+
+  return `${header()}
+    <div class="split">
+      <div class="stack">
+        <div class="panel">
+          <div class="row between">
+            <h2>The Kingdom of Ardel</h2>
+            ${tag("Day "+(game.visited.length+game.victories.length))}
+          </div>
+          <div class="map">${worldArtwork()}${nodes}</div>
+          <p class="muted" style="margin:10px 0 0">
+            Select an adjacent location to travel.
+            Gold = current · Green = reclaimed · Gray = locked.
+          </p>
+        </div>
+
+        ${inspect?`<div class="panel">
+          <h3>${esc(inspect.name)}</h3>
+          <p>${esc(inspect.desc)}</p>
+          ${availableLocation(inspect)?
+            "<small>Follow the connected roads to reach this location.</small>":
+            `<small>Requires ${inspect.need||0} stronghold seals.</small>`}
+        </div>`:""}
+
+        <div class="panel">
+          <div class="row between">
+            <h3>Active company</h3>
+            ${button("Arrange party","company","small")}
+          </div>
+          <div class="grid">
+            ${game.party.map(id=>{
+              const c=character(id);
+              const profile=memberProfile(id);
+
+              return `<div class="person">
+                ${portrait(c,game.members[id].stage,"tiny")}
+                <div><b>${esc(c.name)}</b><br>
+                <small>${esc(profile.role)} · Lv ${profile.level}</small></div>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
+      </div>
+
+      <aside class="stack">
+        <div class="panel">
+          ${tag(local.kind)}
+          <h2 style="margin-top:10px">${esc(local.name)}</h2>
+          <p>${esc(local.desc)}</p>
+          <div class="quote">${esc(local.voice)}</div>
+
+          ${game.policies[local.id]?
+            `<p class="good">${esc(policyConsequence(local.id))}</p>`:""}
+
+          ${encounter?`
+            <hr>
+            <h3>${esc(encounter.name)}</h3>
+            <p>${esc(encounter.intro)}</p>
+            <div class="row">
+              ${tag("Threat "+(encounter.difficulty+1))}
+              ${tag(won?"Cleared":"Reward "+encounter.reward+" silver")}
+            </div>
+            <p></p>
+            ${button(won?"Practice encounter":"Enter battle",
+              "battle:"+local.id,"gold")}
+          `:""}
+
+          ${[5,9,8,13].includes(local.id)?
+            `<p></p>${button("Search for hidden paths","search")}`:""}
+
+          <hr>
+          <h3>Connected roads</h3>
+          <div class="row">
+            ${local.links.filter(id=>
+              !WORLD[id].secret||game.discovered.includes(id)
+            ).map(id=>button(
+              WORLD[id].short,"travel:"+id,"small",
+              !availableLocation(WORLD[id])
+            )).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>People of interest</h3>
+
+          ${people.length?people.map(c=>`
+            <div class="card" style="margin-bottom:10px">
+              <div class="person">
+                ${portrait(c,0,"tiny")}
+                <div>
+                  <b>${esc(c.name)}</b><br>
+                  <small>${esc(c.role)}</small>
+                </div>
+              </div>
+
+              <p style="margin-top:10px">${esc(c.backstory)}</p>
+
+              ${recruitable(c)?
+                button("Invite to your cause","recruit:"+c.id,"gold"):
+                `<small>Requires ${c.recruit.seals} seals,
+                  ${c.recruit.renown} influence
+                  ${c.recruit.requiresWin?"and local victory":""}.</small>`}
+            </div>
+          `).join(""):"<p class='muted'>No new oaths are available here.</p>"}
+        </div>
+      </aside>
+    </div>`;
+}
+
+function searchLocation() {
+  const id=game.location;
+
+  if(id===9&&!game.discovered.includes(13)) {
+    game.discovered.push(13);
+    game.silver+=45;
+    notify("A footpath beneath the glass roots leads to Pilgrim's Rest.");
+  } else if(
+    [5,8,13].includes(id)&&
+    game.victories.includes(5)&&
+    game.victories.includes(9)&&
+    !game.discovered.includes(12)
+  ) {
+    game.discovered.push(12);
+    notify("Two fragments of testimony reveal the Hollow Archive.");
+  } else {
+    notify("A clue: a drowned ledger and a stolen memory reveal the archive.");
+  }
+
+  save(true);
+  render();
+}
+
+/* ============================================================
+   9. COMPANY AND ADVANCEMENT INTERFACE
+   ============================================================ */
+
+function statDisplay(stats) {
+  return `<div class="stats">${
+    STAT_KEYS.map(key=>`
+      <div class="stat">
+        <b>${Math.round(stats[key])}</b>
+        <small>${key.toUpperCase()}</small>
+      </div>`).join("")
+  }</div>`;
+}
+
+function companyScreen() {
+  return `${header()}
+    <div class="panel" style="margin-bottom:15px">
+      <div class="row between">
+        <h2>Your company</h2>
+        <div>
+          ${tag(game.recruited.length+" sworn followers")}
+          ${tag(game.party.length+"/3 active")}
+        </div>
+      </div>
+      <p class="muted">
+        Select up to three active followers. Everyone earns experience,
+        but active companions learn faster. Training costs 35 silver.
+      </p>
+    </div>
+
+    <div class="grid">
+      ${game.recruited.map(id=>{
+        const c=character(id);
+        const m=game.members[id];
+        const p=memberProfile(id);
+        const active=game.party.includes(id);
+
+        return `<div class="card ${active?"active":""}">
+          <div class="person">
+            ${portrait(c,m.stage)}
+            <div>
+              <h3>${esc(c.name)}</h3>
+              ${esc(p.role)}<br>
+              ${affinityLabel(c.affinity)}
+              <br><small>Level ${p.level} · ${m.xp} XP</small>
+            </div>
+          </div>
+
+          ${statDisplay(p.stats)}
+
+          <div class="row">
+            ${button(active?"Reserve":"Deploy","party:"+id,"small")}
+            ${button("Details","detail:"+id,"small")}
+            ${button("Train","train:"+id,"small",game.silver<35||p.level>=30)}
+            ${canAdvance(id)?button("Advance","advance:"+id,"gold small"):""}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`;
+}
+
+function detailScreen() {
+  const c=character(detailId);
+  const member=game.members[c.id];
+  const p=memberProfile(c.id);
+  const stage=c.stages[member.stage];
+
+  return `${header()}
+    <div class="split">
+      <div class="panel">
+        <div class="person">
+          ${portrait(c,member.stage,"large")}
+          <div>
+            <h2>${esc(c.name)}</h2>
+            <h3>${esc(p.role)}</h3>
+            ${affinityLabel(c.affinity)}
+            <p>Level ${p.level} · ${member.xp} experience</p>
+          </div>
+        </div>
+
+        ${statDisplay(p.stats)}
+
+        <h3>Temperament</h3>
+        <p>${esc(c.personality)}</p>
+
+        <h3>History</h3>
+        <p>${esc(c.backstory)}</p>
+
+        <p class="good">Strength: ${esc(c.strength)}</p>
+        <p class="bad">Weakness: ${esc(c.weakness)}</p>
+
+        <div class="row">
+          ${button("Back to company","company")}
+          ${button("Training · 35 silver","train:"+c.id,"",game.silver<35||p.level>=30)}
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <h3>Known techniques</h3>
+          ${p.skills.map(id=>{
+            const a=skill(id);
+            return `<div class="card" style="margin-bottom:8px">
+              <b>${esc(a.name)}</b> · ${affinityLabel(a.affinity)}
+              <br><small>${esc(a.description)}
+              · ${a.cost} focus</small>
+            </div>`;
+          }).join("")}
+        </div>
+
+        <div class="panel">
+          <h3>Advancement</h3>
+          ${stage?`
+            <h2>${esc(stage.name)}</h2>
+            <p>Requires level ${stage.level} and ${stage.seals} seals.</p>
+            <small>Additional attributes</small>
+            ${statDisplay(stage.stats)}
+            <p>Learn: ${stage.skills.map(id=>esc(skill(id).name)).join(", ")}</p>
+            ${button("Swear the advanced oath",
+              "advance:"+c.id,"gold",!canAdvance(c.id))}
+          `:"<p>This follower has mastered their current path.</p>"}
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   10. TACTICAL COMBAT ENGINE
+   ============================================================ */
+
+function elementMultiplier(attack,defender) {
+  if(attack===defender)return .85;
+  if(ADVANTAGE[attack]===defender)return 1.45;
+  if(ADVANTAGE[defender]===attack)return .72;
+  return 1;
+}
+
+function makeUnit(c,profile,side,index,stage=0) {
+  return {
+    uid:side+index,
+    side,
+    identity:c.id,
+    name:c.name,
+    character:c,
+    stage,
+    affinity:c.affinity,
+    stats:clone(profile.stats),
+    hp:profile.stats.hp,
+    maxHp:profile.stats.hp,
+    skills:[...profile.skills],
+    focus:3,
+    shield:0,
+    status:{}
+  };
+}
+
+function makeEnemy(name,difficulty,index) {
+  const affinities=["Iron","Ember","Gale","Tide","Veil","Dawn"];
+  const affinity=affinities[(difficulty*2+index)%6];
+
+  const basic={
+    Iron:"cut",Ember:"spark",Gale:"pierce",
+    Tide:"tide",Veil:"veil",Dawn:"ray"
+  }[affinity];
+
+  const skills=[
+    basic,
+    ["hammer","burn","curse"][index%3]
+  ];
+
+  if(index===2&&difficulty>0)skills.push("heal");
+
+  const c={
+    id:"foe_"+index,
+    name,
+    appearance:{
+      skin:SKIN[(index+difficulty)%5],
+      hair:HAIR[(index+difficulty+2)%6],
+      cloth:["#843f4a","#594a68","#715945"][index],
+      style:(index*2+difficulty)%6,
+      image:""
+    },
+    affinity,
+    stages:[]
+  };
+
+  return makeUnit(c,{
+    stats:{
+      hp:48+difficulty*17+(index===0?12:0),
+      power:10+difficulty*2,
+      defense:5+difficulty*2,
+      speed:8+index*3+difficulty,
+      magic:10+difficulty*2
+    },
+    skills
+  },"e",index);
+}
+
+function createBattle(location,g=game) {
+  const encounter=ENCOUNTERS[WORLD[location].encounter];
+
+  const allies=g.party.map((id,i)=>
+    makeUnit(
+      character(id),
+      getProfile(character(id),g.members[id]),
+      "a",i,g.members[id].stage
+    )
+  );
+
+  const enemies=encounter.foes.map(
+    (name,i)=>makeEnemy(name,encounter.difficulty,i)
+  );
+
+  // Mercy policies provide constitution; iron policies provide force.
+  const mercy=Object.values(g.policies).filter(x=>x==="mercy").length;
+  const force=Object.values(g.policies).filter(x=>x==="iron").length;
+
+  for(const u of allies) {
+    u.maxHp+=mercy*5;
+    u.hp=u.maxHp;
+    u.stats.power+=force*2;
+    u.stats.magic+=force;
+  }
+
+  return {
+    location,
+    encounter,
+    allies,enemies,
+    round:0,
+    queue:[],
+    current:null,
+    selected:null,
+    log:[encounter.name+" begins."],
+    result:null,
+    resonance:0,
+    previousAffinity:null,
+    locked:false
+  };
+}
+
+function allUnits(b) {
+  return [...b.allies,...b.enemies];
+}
+
+function living(units) {
+  return units.filter(u=>u.hp>0);
+}
+
+function combatLog(b,message) {
+  b.log.push(message);
+  if(b.log.length>80)b.log.shift();
+}
+
+function checkResult(b) {
+  if(!living(b.enemies).length)b.result="win";
+  else if(!living(b.allies).length)b.result="loss";
+  else if(b.round>100)b.result="loss";
+
+  return b.result;
+}
+
+function newRound(b) {
+  b.round++;
+
+  b.queue=allUnits(b)
+    .filter(u=>u.hp>0)
+    .sort((a,z)=>{
+      const sa=a.stats.speed+(a.status.haste?5:0);
+      const sz=z.stats.speed+(z.status.haste?5:0);
+
+      return sz-sa||a.uid.localeCompare(z.uid);
+    });
+
+  combatLog(b,"— Round "+b.round+" —");
+}
+
+function takeDamage(u,amount) {
+  const absorbed=Math.min(u.shield,amount);
+
+  u.shield-=absorbed;
+  const actual=Math.min(u.hp,Math.max(0,amount-absorbed));
+
+  u.hp-=actual;
+  return actual;
+}
+
+function beginTurn(b) {
+  b.current=null;
+  b.selected=null;
+
+  if(checkResult(b))return;
+
+  for(let safety=0;safety<60;safety++) {
+    if(!b.queue.length)newRound(b);
+    if(checkResult(b))return;
+
+    const u=b.queue.shift();
+    if(!u||u.hp<=0)continue;
+
+    u.focus=Math.min(6,u.focus+1);
+
+    for(const status of ["burn","bleed"]) {
+      if(u.status[status]>0) {
+        const amount=status==="burn"?6:5;
+        const loss=takeDamage(u,amount);
+
+        combatLog(b,`${u.name} suffers ${loss} ${status} damage.`);
+        u.status[status]--;
+      }
+    }
+
+    if(checkResult(b))return;
+    if(u.hp<=0)continue;
+
+    if(u.status.stun>0) {
+      u.status.stun--;
+      combatLog(b,u.name+" loses a turn to disruption.");
+      continue;
+    }
+
+    b.current=u;
+    return;
+  }
+
+  b.result="loss";
+}
+
+function validTargets(b,u,s) {
+  const friendly=u.side==="a"?b.allies:b.enemies;
+  const hostile=u.side==="a"?b.enemies:b.allies;
+
+  switch(s.target) {
+    case "ally":
+    case "allAllies":
+      return living(friendly);
+    case "enemy":
+    case "allEnemies":
+      return living(hostile);
+    case "self":
+      return u.hp>0?[u]:[];
+    case "fallen":
+      return friendly.filter(x=>x.hp<=0);
+  }
+
+  return [];
+}
+
+function calculateDamage(u,target,s,bonus=1) {
+  const offense=s.magic?u.stats.magic:u.stats.power;
+  const protection=s.magic?
+    target.stats.defense*.38:target.stats.defense*.65;
+
+  const weakened=u.status.weaken>0?.70:1;
+  const multiplier=elementMultiplier(s.affinity,target.affinity);
+
+  return Math.max(3,Math.round(
+    (offense+s.power-protection)*weakened*multiplier*bonus
+  ));
+}
+
+function applyAbility(b,u,s,target,bonus=1) {
+  const amount=Math.round(s.power+u.stats.magic*.7);
+  let message="";
+
+  switch(s.effect) {
+    case "heal":{
+      const healed=Math.min(target.maxHp-target.hp,amount);
+      target.hp+=healed;
+      message=`${target.name} restores ${healed} health.`;
+      break;
+    }
+
+    case "guard":{
+      const shield=Math.round(s.power+u.stats.defense*.65);
+      target.shield=Math.min(65,target.shield+shield);
+
+      message=`${target.name} gains ${shield} barrier.`;
+      break;
+    }
+
+    case "haste":
+      target.status.haste=s.duration;
+      message=target.name+" moves with greater speed.";
+      break;
+
+    case "cleanse":{
+      for(const key of ["burn","bleed","weaken","stun"])
+        delete target.status[key];
+
+      const healed=Math.min(
+        target.maxHp-target.hp,
+        Math.round(s.power+u.stats.magic*.3)
+      );
+
+      target.hp+=healed;
+      message=`${target.name} is cleansed and restores ${healed} health.`;
+      break;
+    }
+
+    case "revive":
+      target.hp=Math.min(target.maxHp,Math.max(1,amount));
+      target.status={};
+      message=target.name+" returns to the fight.";
+      break;
+
+    default:{
+      const damage=calculateDamage(u,target,s,bonus);
+      const loss=takeDamage(target,damage);
+      const mult=elementMultiplier(s.affinity,target.affinity);
+
+      message=`${target.name} takes ${loss} damage.`;
+
+      if(mult>1)message+=" Advantage!";
+      if(mult<.8)message+=" Resisted.";
+
+      if(target.hp>0) {
+        if(["burn","bleed","weaken"].includes(s.effect)) {
+          target.status[s.effect]=s.duration;
+          message+=" "+s.effect+" applied.";
+        }
+
+        if(s.effect==="stun") {
+          target.status.stun=1;
+          message+=" Disrupted.";
+        }
+      }
+
+      if(s.effect==="drain") {
+        u.hp=Math.min(u.maxHp,u.hp+Math.floor(loss/2));
+      }
+
+      if(target.hp<=0)message+=" Fallen.";
+    }
+  }
+
+  combatLog(b,message);
+}
+
+function performAction(b,s,targetId=null) {
+  const u=b.current;
+
+  if(!u||u.hp<=0||b.result||!s||
+    !u.skills.includes(s.id)||u.focus<s.cost)
+    return false;
+
+  let targets=validTargets(b,u,s);
+
+  if(!["allEnemies","allAllies","self"].includes(s.target)) {
+    targets=targets.filter(t=>t.uid===targetId);
+  }
+
+  if(!targets.length)return false;
+
+  u.focus-=s.cost;
+
+  let bonus=1;
+
+  if(u.side==="a") {
+    if(b.previousAffinity&&b.previousAffinity!==s.affinity) {
+      b.resonance++;
+    }
+
+    b.previousAffinity=s.affinity;
+
+    if(b.resonance>=3) {
+      b.resonance=0;
+      bonus=1.35;
+
+      for(const ally of living(b.allies))
+        ally.focus=Math.min(6,ally.focus+1);
+
+      combatLog(b,"DIADEM RESONANCE: +35% damage and party focus.");
+    }
+  }
+
+  combatLog(b,`${u.name} uses ${s.name}.`);
+
+  for(const target of targets)
+    applyAbility(b,u,s,target,bonus);
+
+  for(const key of ["weaken","haste"]) {
+    if(u.status[key]>0)u.status[key]--;
+  }
+
+  checkResult(b);
+  return true;
+}
+
+function defendAction(b) {
+  const u=b.current;
+  if(!u)return;
+
+  u.shield=Math.min(65,u.shield+15+u.stats.defense);
+  u.focus=Math.min(6,u.focus+2);
+
+  for(const key of ["weaken","haste"]) {
+    if(u.status[key]>0)u.status[key]--;
+  }
+
+  combatLog(b,u.name+" braces and recovers focus.");
+}
+
+function pickAIAction(b) {
+  const u=b.current;
+  if(!u)return null;
+
+  const choices=u.skills.map(skill).filter(s=>
+    s&&u.focus>=s.cost&&validTargets(b,u,s).length
+  );
+
+  const friends=living(u.side==="a"?b.allies:b.enemies);
+
+  const injured=friends
+    .filter(t=>t.hp/t.maxHp<.4)
+    .sort((a,z)=>a.hp/a.maxHp-z.hp/z.maxHp);
+
+  const recovery=choices.find(s=>s.effect==="heal");
+
+  if(injured.length&&recovery) {
+    return {s:recovery,target:injured[0].uid};
+  }
+
+  let best=null;
+
+  for(const s of choices) {
+    if(!["enemy","allEnemies"].includes(s.target))continue;
+
+    for(const t of validTargets(b,u,s)) {
+      const damage=calculateDamage(u,t,s);
+
+      const score=damage+
+        (damage>=t.hp+t.shield?20:0)+
+        (s.effect==="stun"?7:0)+
+        (s.target==="allEnemies"?20:0);
+
+      if(!best||score>best.score)
+        best={s,target:t.uid,score};
+    }
+  }
+
+  return best;
+}
+
+/* ============================================================
+   11. BATTLE PRESENTATION AND FLOW
+   ============================================================ */
+
+function startBattle(location) {
+  if(game.location!==location)return;
+  if(WORLD[location].encounter===undefined)return;
+
+  clearTimeout(battleTimer);
+
+  battle=createBattle(location);
+  screen="battle";
+  beginTurn(battle);
+  battleFlow();
+}
+
+function battleFlow() {
+  if(!battle)return;
+
+  const b=battle;
+
+  render();
+
+  if(b.result)return;
+
+  if(b.current?.side==="e") {
+    b.locked=true;
+
+    clearTimeout(battleTimer);
+
+    battleTimer=setTimeout(()=>{
+      if(battle!==b||screen!=="battle")return;
+
+      const choice=pickAIAction(b);
+
+      if(choice) {
+        performAction(b,choice.s,choice.target);
+        animateBattleSkill(choice.s,choice.target);
+      } else {
+        defendAction(b);
+      }
+
+      sound(145,.15,80);
+
+      battleTimer=setTimeout(()=>{
+        if(battle!==b)return;
+
+        b.locked=false;
+        beginTurn(b);
+        battleFlow();
+      },settings.reduced?20:420);
+    },settings.reduced?80:580);
+  }
+}
+
+function animationHTML(s) {
+  return `<div class="fx ${esc(s.animation)}">
+    ${s.image&&validImage(s.image)?
+      `<img src="${esc(s.image)}" alt="">`:
+      `<span style="color:${COLORS[s.affinity]}">
+        ${SYMBOLS[s.affinity]||"✦"}
+      </span>`}
+  </div>`;
+}
+
+function animateBattleSkill(s,targetId) {
+  if(settings.reduced)return;
+
+  const targets=validTargets(battle,battle.current,s);
+
+  const ids=["allEnemies","allAllies","self"].includes(s.target)?
+    targets.map(t=>t.uid):[targetId];
+
+  for(const id of ids) {
+    const element=$("unit_"+id);
+
+    if(element)
+      element.insertAdjacentHTML("beforeend",animationHTML(s));
+  }
+}
+
+function chooseBattleSkill(id) {
+  const b=battle;
+
+  if(!b||b.locked||b.result||b.current?.side!=="a")return;
+
+  const s=skill(id);
+
+  if(!s||!b.current.skills.includes(id)||
+    b.current.focus<s.cost)return;
+
+  if(!validTargets(b,b.current,s).length)
+    return notify("No legitimate target for that technique.");
+
+  b.selected=id;
+
+  if(["allEnemies","allAllies","self"].includes(s.target)) {
+    playerAction(null);
+  } else render();
+}
+
+function playerAction(target) {
+  const b=battle;
+
+  if(!b||b.locked||b.result||b.current?.side!=="a")return;
+
+  const s=skill(b.selected);
+  if(!s)return;
+
+  if(!performAction(b,s,target))return;
+
+  b.locked=true;
+
+  animateBattleSkill(s,target);
+
+  sound(s.magic?490:215,.2,s.magic?760:90);
+
+  battleTimer=setTimeout(()=>{
+    if(battle!==b)return;
+
+    b.locked=false;
+    beginTurn(b);
+    battleFlow();
+  },settings.reduced?20:480);
+}
+
+function unitCard(u,b) {
+  const isCurrent=b.current===u&&!b.result;
+  const s=skill(b.selected);
+
+  const legal=!b.locked&&s&&b.current&&
+    validTargets(b,b.current,s).includes(u);
+
+  const statuses=Object.entries(u.status)
+    .filter(([key,value])=>value>0)
+    .map(([key,value])=>key+" "+value);
+
+  if(u.shield>0)statuses.unshift("Shield "+u.shield);
+
+  let prediction="";
+
+  if(legal&&s&&u.side==="e"&&b.current?.side==="a") {
+    const mult=elementMultiplier(s.affinity,u.affinity);
+    prediction=`<small class="${mult>1?"good":mult<1?"bad":"muted"}">
+      ≈ ${calculateDamage(b.current,u,s)} damage
+      ${mult>1?"· strong":mult<1?"· resisted":""}
+    </small>`;
+  }
+
+  return `<div id="unit_${u.uid}"
+    class="card unit ${isCurrent?"active":""}
+    ${u.hp<=0?"dead":""} ${legal?"targetable":""}"
+    ${legal?`data-act="target:${u.uid}" role="button" tabindex="0"`:""}>
+    <div class="person">
+      ${portrait(u.character,u.stage)}
+      <div>
+        <b>${esc(u.name)}</b><br>
+        <small>${affinityLabel(u.affinity)}</small>
+        ${isCurrent?"<br><small class='goldtext'>ACTING</small>":""}
+      </div>
+    </div>
+
+    <div class="hpbar ${u.side==="e"?"enemy":""}">
+      <div style="width:${Math.max(0,u.hp/u.maxHp*100)}%"></div>
+    </div>
+
+    <div class="row between">
+      <small>${Math.ceil(u.hp)} / ${u.maxHp} HP</small>
+      <small class="blue">${u.focus} / 6 F</small>
+    </div>
+
+    <div class="status">${u.hp<=0?"Fallen":esc(statuses.join(" · "))}</div>
+    ${prediction}
+  </div>`;
+}
+
+function battleScreen() {
+  const b=battle;
+  const u=b.current;
+
+  const playable=u&&u.side==="a"&&!b.locked&&!b.result;
+
+  return `<div class="header">
+    <div>
+      <div class="brand">⚔ ${esc(b.encounter.name)}</div>
+      <small>Round ${b.round} · ${esc(WORLD[b.location].name)}</small>
+    </div>
+
+    <div class="nav">
+      ${tag("Resonance "+"◆".repeat(b.resonance)+"◇".repeat(3-b.resonance))}
+      ${button("Retreat","retreat","danger small",!!b.result||b.locked)}
+    </div>
+  </div>
+
+  <div class="battlefield">
+    <div class="battleline">
+      ${b.enemies.map(e=>unitCard(e,b)).join("")}
+    </div>
+
+    <div style="text-align:center;padding:16px 0">
+      ${b.result?
+        `<h2>${b.result==="win"?"Victory":"Company defeated"}</h2>`:
+        `<h3>${esc(u?.name||"")} · ${
+          playable?"Choose an action":u?.side==="e"?"Enemy turn":"Resolving action"
+        }</h3>
+        <small>
+          ${b.queue.filter(x=>x.hp>0).slice(0,5).map(x=>esc(x.name)).join(" → ")}
+        </small>`}
+    </div>
+
+    <div class="battleline">
+      ${b.allies.map(a=>unitCard(a,b)).join("")}
+    </div>
+  </div>
+
+  <div class="split" style="margin-top:15px">
+    <div class="panel">
+      ${b.result?`
+        <h2>${b.result==="win"?"The field is yours.":"The survivors withdraw."}</h2>
+        <p>${b.result==="win"?
+          "Your followers return with greater experience and influence.":
+          "Your party will recover. No companions are permanently lost."}</p>
+
+        ${button(b.result==="win"?"Claim victory":"Return to the map",
+          "settle","gold")}
+      `:`
+        <div class="row between">
+          <h3>Techniques</h3>
+          ${button("Brace · +2 focus","defend","small",!playable)}
+        </div>
+
+        ${playable?`
+          <div class="grid">
+          ${u.skills.map(id=>{
+            const a=skill(id);
+            const disabled=u.focus<a.cost||!validTargets(b,u,a).length;
+
+            return `<button
+              data-act="skill:${esc(id)}"
+              class="ability ${b.selected===id?"selected":""}"
+              ${disabled?"disabled":""}>
+              <b>${esc(a.name)} · ${a.cost} F</b>
+              <small>${affinityLabel(a.affinity)} · ${esc(a.target)}</small>
+              <small>${esc(a.description)}</small>
+            </button>`;
+          }).join("")}
+          </div>
+
+          ${b.selected?
+            `<p class="goldtext" style="margin-top:12px">
+              Select a highlighted target.
+            </p>`:""}
+        `:"<p class='muted'>The battlefield is changing…</p>"}
+
+        <hr>
+        <small>Iron beats Gale · Gale beats Tide · Tide beats Ember ·
+        Ember beats Iron · Dawn and Veil oppose each other.</small>
+      `}
+    </div>
+
+    <div class="panel">
+      <h3>Battle chronicle</h3>
+
+      <div class="log" id="battleLog">
+        ${b.log.map(entry=>`<div>${esc(entry)}</div>`).join("")}
+      </div>
+
+      <small>Alternate affinities to build Diadem Resonance.</small>
+    </div>
+  </div>`;
+}
+
+function settleBattle() {
+  if(!battle?.result)return;
+
+  const b=battle;
+  clearTimeout(battleTimer);
+  battle=null;
+
+  if(b.result==="win") {
+    const first=!game.victories.includes(b.location);
+
+    if(first) {
+      game.victories.push(b.location);
+      game.renown+=18+b.encounter.difficulty*4;
+      game.silver+=b.encounter.reward;
+    } else {
+      game.silver+=10;
+    }
+
+    for(const id of game.recruited) {
+      const gain=game.party.includes(id)?
+        first?45:18:
+        first?25:8;
+
+      game.members[id].xp+=gain;
+    }
+
+    if(first&&[3,7,10,14].includes(b.location)) {
+      game.pending=b.location;
+      screen="decision";
+    } else {
+      screen="map";
+
+      if(first&&b.location===12) {
+        notify("The testimony reveals the truth behind your imprisonment.");
+      } else {
+        notify(first?"Victory! Experience and influence gained.":"Practice complete.");
+      }
+    }
+
+    sound(330,.3,780);
+  } else {
+    screen="map";
+    notify("Your company regroups outside the battlefield.");
+  }
+
+  save(true);
+  render();
+}
+
+/* ============================================================
+   12. STORY DECISIONS AND ENDINGS
+   ============================================================ */
+
+const STORY={
+  3:{
+    title:"The first banner",
+    text:"Merrow lays his sword at your feet. The granaries are full, but only because the villagers have been denied their winter share.",
+    reveal:"In the commander's private letters you find your own handwriting. You personally ordered these stores sealed, ninety-three years ago.",
+    mercy:"Return the grain and convene a village assembly.",
+    iron:"Maintain military stores and conscript the garrison.",
+    consequenceMercy:"The village council governs Blackroot. Refugees supply your army with food.",
+    consequenceIron:"Blackroot marches under your banner. Its soldiers enforce your decrees."
+  },
+
+  7:{
+    title:"The price of the coast",
+    text:"The admiral confesses that the kingdom collects years of human life. The royal machine uses them to hold back a catastrophe beneath the capital.",
+    reveal:"Sorell offers you her fleet. In exchange, she asks that the coast be exempt from the next collection, leaving inland farmers to pay twice.",
+    mercy:"Abolish the coastal exemptions and publish the ledgers.",
+    iron:"Accept the fleet and preserve the secret.",
+    consequenceMercy:"The harbor guilds elect their own admirals and distribute the burden publicly.",
+    consequenceIron:"The coast pays tribute in warships. The inland provinces pay in years."
+  },
+
+  10:{
+    title:"What the bell remembers",
+    text:"Lady Ilyra removes her helm. She is the advisor who betrayed you, preserved by the same machine that keeps the kingdom alive.",
+    reveal:"“I buried you because you begged me to,” she tells you. “You were forgetting what it meant to be human. I feared that one day you would call that progress.”",
+    mercy:"Release the prisoners and ask Ilyra for her testimony.",
+    iron:"Bind the bell guard to your service and seize the records.",
+    consequenceMercy:"The prisoners return home with the truth about the Crown.",
+    consequenceIron:"The bell guard answers only to you. The past becomes a state secret."
+  }
+};
+
+function policyConsequence(id) {
+  const story=STORY[id];
+  if(!story)return "";
+
+  return game.policies[id]==="mercy"?
+    story.consequenceMercy:story.consequenceIron;
+}
+
+function decisionScreen() {
+  const id=game.pending;
+
+  if(id===14)return finalChoiceScreen();
+
+  const story=STORY[id];
+
+  return `<div class="story panel">
+    ${crest()}
+    <div class="goldtext">A STRONGHOLD RECLAIMED</div>
+    <h2>${esc(story.title)}</h2>
+
+    <p>${esc(story.text)}</p>
+    <div class="quote">${esc(story.reveal)}</div>
+
+    <div class="stack">
+      <button data-act="policy:mercy" class="ability">
+        <b>${esc(story.mercy)}</b>
+        <small>Accord: permanent +5 party health and +15 influence.</small>
+      </button>
+
+      <button data-act="policy:iron" class="ability">
+        <b>${esc(story.iron)}</b>
+        <small>Dominion: permanent +2 power, +1 magic and +45 silver.</small>
+      </button>
+    </div>
+  </div>`;
+}
+
+function choosePolicy(policy) {
+  const id=game.pending;
+
+  if(!STORY[id]||!["mercy","iron"].includes(policy))return;
+
+  game.policies[id]=policy;
+  game.pending=null;
+
+  if(policy==="mercy")game.renown+=15;
+  else game.silver+=45;
+
+  screen="map";
+
+  save(true);
+  render();
+}
+
+function finalChoiceScreen() {
+  const truth=game.victories.includes(12);
+  const accord=Object.values(game.policies).filter(p=>p==="mercy").length;
+
+  return `<div class="story panel">
+    ${crest()}
+
+    <div class="goldtext">THE FINAL CHAMBER</div>
+    <h2>The sovereign's last debt</h2>
+
+    <p>The Queen lowers her sword. The engine beneath the capital
+    opens like a flower of brass and bone.</p>
+
+    <p>Inside it, you see your missing power. You built this machine
+    centuries ago to imprison a spreading darkness. The throne feeds
+    it a portion of every citizen's life.</p>
+
+    <div class="quote">Ysabet: “If we dismantle it carelessly,
+    thousands will die. If we leave it as it is, thousands will
+    never know how much life we took from them.”</div>
+
+    ${truth?`<p class="good">The Hollow Archive reveals a third design.
+      Power can be shared through voluntary oaths rather than extracted
+      by a single immortal monarch.</p>`:""}
+
+    <div class="stack">
+      <button class="ability" data-act="ending:throne">
+        <b>Reclaim the diadem.</b>
+        <small>Take responsibility for the engine and rule as sovereign.</small>
+      </button>
+
+      <button class="ability" data-act="ending:sacrifice">
+        <b>Give the engine your remaining immortality.</b>
+        <small>Free the people from the levy at the cost of your own power.</small>
+      </button>
+
+      <button class="ability" data-act="ending:council"
+        ${truth&&accord>=2?"":"disabled"}>
+        <b>Break the throne and share its burden.</b>
+        <small>Requires the hidden testimony and two policies of Accord.</small>
+      </button>
+    </div>
+  </div>`;
+}
+
+function chooseEnding(id) {
+  if(game.pending!==14)return;
+
+  const accord=Object.values(game.policies).filter(p=>p==="mercy").length;
+
+  if(id==="council"&&
+    (!game.victories.includes(12)||accord<2))return;
+
+  if(!["throne","sacrifice","council"].includes(id))return;
+
+  game.ending=id;
+  game.pending=null;
+  screen="ending";
+  save(true);
+  render();
+}
+
+function endingScreen() {
+  const accord=Object.values(game.policies).filter(p=>p==="mercy").length;
+
+  const endings={
+    throne:{
+      title:"The Second Reign",
+      body:accord>=2?
+        "You accept the crown, but for the first time the levy is made public. A senate is given the right to challenge your commands. Some call it a humane empire. Others ask what will happen when the senate finally tells you no.":
+        "The banners of the old empire rise again. Roads become safe, the armies return, and nobody speaks openly of the bell. Children grow up knowing peace, but not how many of their years purchased it.",
+      last:"You are victorious. Whether you are changed remains a question for the next century."
+    },
+    sacrifice:{
+      title:"A Mortal Morning",
+      body:"You pour the last of your immortality into the ancient engine. The stolen years return to the realm. Queen Ysabet abdicates rather than pretend that the royal family was innocent.",
+      last:"For the first time in three hundred years, you wake to the sound of your own heartbeat. Mira has already spent your first pension."
+    },
+    council:{
+      title:"The Crown of Many Hands",
+      body:"The sovereign engine is divided among the provinces. Every volunteer gives a little time, freely and publicly. Your followers become the first witnesses of a compact no single king can rewrite.",
+      last:"The diadem is melted into a hundred simple rings. You keep one. It carries no title."
+    }
+  };
+
+  const ending=endings[game.ending]||endings.throne;
+
+  return `<div class="story panel">
+    ${crest()}
+
+    <div class="goldtext">EPILOGUE</div>
+    <h2>${ending.title}</h2>
+
+    <p>${ending.body}</p>
+    <div class="quote">${ending.last}</div>
+
+    <hr>
+
+    <p>${game.recruited.length} followers joined your cause.
+    ${game.victories.length} battlefields were won.</p>
+
+    ${[3,7,10].map(id=>`
+      <p><b>${WORLD[id].name}:</b>
+      ${esc(policyConsequence(id))}</p>`).join("")}
+
+    <div class="row">
+      ${button("Return to title","menu","gold")}
+      ${button("Continue exploring","postgame")}
+      ${button("Export chronicle","exportSave")}
+    </div>
+  </div>`;
+}
+
+function journalScreen() {
+  const objectives=[
+    [3,"Raise a banner at Blackroot Bastion."],
+    [7,"Break the admiral's blockade at Saltwatch."],
+    [10,"Discover the purpose of Hallowspire's bell."],
+    [14,"Enter Vesper Crown and face the Queen."]
+  ];
+
+  return `${header()}
+    <div class="split">
+      <div class="panel">
+        <h2>The campaign journal</h2>
+
+        ${objectives.map(([id,title])=>`
+          <div class="card" style="margin-bottom:10px">
+            <h3>${game.victories.includes(id)?"✓ ":"◇ "}${title}</h3>
+
+            ${game.policies[id]?
+              `<p>${esc(policyConsequence(id))}</p>`:
+              `<small>${esc(WORLD[id].desc)}</small>`}
+          </div>`).join("")}
+
+        ${game.victories.includes(12)?
+          `<div class="quote">
+            The missing testimony: Vael requested imprisonment to
+            prevent the diadem from consuming his humanity. A
+            distributed network of voluntary oaths could replace it.
+          </div>`:""}
+      </div>
+
+      <div class="panel">
+        <h2>Unfinished business</h2>
+
+        ${[2,5,6,9,12].map(id=>{
+          const loc=WORLD[id];
+
+          return `<div class="card" style="margin-bottom:10px">
+            <b>${game.victories.includes(id)?"✓ ":"◇ "}
+            ${esc(loc.name)}</b>
+            <p>${esc(ENCOUNTERS[loc.encounter].intro)}</p>
+          </div>`;
+        }).join("")}
+
+        <h3>Hidden testimony</h3>
+
+        <p>Recover a drowned ledger and a stolen memory.
+        Search the coast, the abbey or the hidden refuge for clues.</p>
+
+        <hr>
+
+        ${button("Export campaign","exportSave")}
+        ${button("Import campaign","importSave")}
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   13. CONTENT WORKSHOP
+   JSON is used as an explicit, portable authoring format.
+   No imported scripts or remote URLs are executed.
+   ============================================================ */
+
+let editor={
+  type:"characters",
+  id:"mira",
+  draft:"",
+  isNew:false,
+  previewStage:0,
+  dirty:false
+};
+
+function selectEditor(type,id) {
+  const records=pack[type];
+  const record=records.find(x=>x.id===id)||records[0];
+
+  editor={
+    type,
+    id:record?.id||"",
+    draft:JSON.stringify(record||{},null,2),
+    isNew:false,
+    dirty:false,
+    previewStage:0
+  };
+
+  screen="editor";
+  render();
+}
+
+function editorText() {
+  return $("recordText")?.value??editor.draft;
+}
+
+function editorRecord() {
+  return JSON.parse(editorText());
+}
+
+function candidatePack(record) {
+  const data=clone(pack);
+  const records=data[editor.type];
+
+  if(editor.isNew) {
+    records.push(record);
+  } else {
+    const index=records.findIndex(r=>r.id===editor.id);
+
+    if(index<0)throw Error("Original record not found.");
+
+    if(record.id!==editor.id)
+      throw Error("Existing IDs are immutable. Duplicate the record to give it a new ID.");
+
+    records[index]=record;
+  }
+
+  return data;
+}
+
+function editorScreen() {
+  return `${header()}
+    <div class="panel" style="margin-bottom:14px">
+      <div class="row between">
+        <div>
+          <h2>The Scriptorium</h2>
+          <small>Local character, technique and advancement workshop</small>
+        </div>
+
+        <div class="row">
+          ${button("Characters","edtype:characters")}
+          ${button("Abilities","edtype:skills")}
+          ${button("Examples","examples")}
+          ${button("Export pack","exportPack")}
+          ${button("Import pack","importPack")}
+          ${button("Reset content","resetPack","danger small")}
+        </div>
+      </div>
+    </div>
+
+    <div class="editorgrid">
+      <div class="panel">
+        <h3>${editor.type==="characters"?"Followers":"Abilities"}</h3>
+
+        <div class="row" style="margin-bottom:12px">
+          ${button("+ Add","ednew","gold small")}
+          ${button("Duplicate","eddup","small")}
+        </div>
+
+        <div class="scroll">
+          ${pack[editor.type].map(r=>
+            button(r.name,"edsel:"+r.id,
+              "listbutton small "+(editor.id===r.id&&!editor.isNew?"selected":""))
+          ).join("")}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="row between">
+          <h3>${editor.isNew?"New record":"Edit record"}</h3>
+          ${button("Format JSON","edformat","small")}
+        </div>
+
+        <textarea id="recordText" spellcheck="false">${esc(editor.draft)}</textarea>
+
+        <div class="row" style="margin-top:10px">
+          ${button("Validate & preview","edpreview")}
+          ${button("Save record","edsave","gold")}
+          ${button("Remove","edremove","danger",editor.isNew)}
+        </div>
+
+        <hr>
+
+        <div class="row">
+          ${button(editor.type==="characters"?
+            "Import portrait":"Import animation","edimage")}
+          ${editor.type==="characters"?
+            button("Import advancement image","edstageimage"):""}
+          ${button("Clear image","edclearimage","small")}
+        </div>
+
+        <p class="muted" style="margin-top:9px">
+          PNG, JPEG, WebP or animated GIF. Maximum 2 MB per asset.
+          Images are embedded locally in your content pack.
+        </p>
+
+        <div id="edErrors" class="error"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Preview</h3>
+
+        <div id="edPreview"></div>
+
+        <hr>
+
+        <details>
+          <summary class="goldtext">Content reference</summary>
+
+          <p>Use lowercase IDs containing letters, numbers and underscores.</p>
+
+          <p><b>Affinities:</b><br>${AFFINITIES.join(", ")}</p>
+
+          <p><b>Effects:</b><br>${EFFECTS.join(", ")}</p>
+
+          <p><b>Targets:</b><br>${TARGETS.join(", ")}</p>
+
+          <p><b>Animation:</b><br>slash, flash, rise, pulse</p>
+
+          <p><b>Location IDs:</b></p>
+          ${WORLD.map(n=>`<small>${n.id}: ${esc(n.name)}</small><br>`).join("")}
+
+          <p><b>Skill IDs:</b></p>
+          ${pack.skills.map(s=>`<small>${esc(s.id)}: ${esc(s.name)}</small><br>`).join("")}
+
+          <p>Append new objects to stages for sequential professions.
+          Each stage adds its statistics permanently.</p>
+
+          <p>Set image to an empty string to use generated vector art.</p>
+        </details>
+      </div>
+    </div>`;
+}
+
+function previewEditor() {
+  const output=$("edPreview");
+  const issues=$("edErrors");
+
+  if(!output||!issues)return;
+
+  output.innerHTML="";
+  issues.textContent="";
+
+  try {
+    const record=editorRecord();
+    const data=candidatePack(record);
+    const errors=validatePack(data);
+
+    if(errors.length) {
+      issues.textContent=errors.join("\n");
+      return;
+    }
+
+    if(editor.type==="characters") {
+      const stage=clamp(editor.previewStage,0,record.stages.length);
+
+      const p=getProfile(record,{xp:0,stage});
+
+      output.innerHTML=`
+        <div class="previewstage">
+          ${portrait(record,stage,"large")}
+        </div>
+
+        <h3 style="margin-top:12px">${esc(record.name)}</h3>
+        <p>${esc(p.role)} · ${affinityLabel(record.affinity)}</p>
+
+        ${statDisplay(p.stats)}
+
+        <div class="row">
+          ${button("Base","edstage:0","small")}
+          ${record.stages.map((s,i)=>
+            button("Stage "+(i+1),"edstage:"+(i+1),"small")
+          ).join("")}
+        </div>
+
+        <p style="margin-top:12px">${esc(record.backstory)}</p>
+        <p><small>${esc(record.personality)}</small></p>
+
+        ${p.skills.map(id=>{
+          const s=pack.skills.find(x=>x.id===id);
+          return `<p>${esc(s?.name||id)}</p>`;
+        }).join("")}
+
+        <small class="good">Valid character definition.</small>
+      `;
+    } else {
+      output.innerHTML=`
+        <div id="animationPreview" class="previewstage">
+          ${portrait(character("mira"),0,"large")}
+        </div>
+
+        <h3 style="margin-top:12px">${esc(record.name)}</h3>
+
+        ${affinityLabel(record.affinity)}
+        <p>${esc(record.description)}</p>
+        <p>Power ${record.power} · Focus ${record.cost}</p>
+        <p>${esc(record.effect)} → ${esc(record.target)}</p>
+
+        ${button("Play animation","edplay","gold")}
+
+        <p class="good">Valid ability definition.</p>
+      `;
+    }
+  } catch(error) {
+    issues.textContent="JSON or record error: "+error.message;
+  }
+}
+
+function saveEditorRecord() {
+  try {
+    const record=editorRecord();
+    const candidate=candidatePack(record);
+
+    const errors=validatePack(candidate);
+
+    if(errors.length) {
+      $("edErrors").textContent=errors.join("\n");
+      return;
+    }
+
+    if(!writeStorage(PACK_KEY,candidate))return;
+
+    pack=candidate;
+
+    notify("Record saved to local content pack.");
+    selectEditor(editor.type,record.id);
+  } catch(error) {
+    $("edErrors").textContent=error.message;
+  }
+}
+
+function newEditorRecord(duplicate=false) {
+  try {
+    let record;
+
+    if(duplicate) {
+      record=clone(editorRecord());
+    } else if(editor.type==="characters") {
+      record=clone(BASE_PACK.characters[1]);
+
+      record.name="New Follower";
+      record.role="Militia Recruit";
+      record.backstory="A newcomer seeking a second chance.";
+      record.personality="Curious and courageous.";
+      record.recruit={
+        location:1,seals:0,renown:0,requiresWin:false
+      };
+    } else {
+      record=clone(BASE_PACK.skills[0]);
+      record.name="New Technique";
+    }
+
+    record.id=(editor.type==="characters"?"person_":"skill_")+
+      Date.now().toString(36);
+
+    if(duplicate)record.name+=" Copy";
+
+    editor.id=record.id;
+    editor.draft=JSON.stringify(record,null,2);
+    editor.isNew=true;
+    editor.dirty=true;
+    editor.previewStage=0;
+
+    render();
+  } catch(error) {
+    notify(error.message);
+  }
+}
+
+function removeEditorRecord() {
+  if(editor.isNew)return;
+
+  const candidate=clone(pack);
+  const stored=readStorage(SAVE_KEY,null);
+
+  if(editor.type==="characters"&&
+    (game?.recruited?.includes(editor.id)||
+     stored?.recruited?.includes(editor.id))) {
+    return notify("That character belongs to an existing campaign.");
+  }
+
+  candidate[editor.type]=candidate[editor.type]
+    .filter(r=>r.id!==editor.id);
+
+  const errors=validatePack(candidate);
+
+  if(errors.length) {
+    $("edErrors").textContent=
+      "Cannot remove a required or referenced record:\n"+errors.join("\n");
+    return;
+  }
+
+  if(!confirm("Remove this record from the content pack?"))return;
+  if(!writeStorage(PACK_KEY,candidate))return;
+
+  pack=candidate;
+  selectEditor(editor.type,pack[editor.type][0]?.id);
+}
+
+function importAsset(stageImage=false) {
+  chooseFile("image/png,image/jpeg,image/gif,image/webp",file=>{
+    try {
+      if(file.size>2000000)
+        throw Error("Image exceeds 2 MB.");
+
+      if(!["image/png","image/jpeg","image/gif","image/webp"].includes(file.type))
+        throw Error("Unsupported image type.");
+
+      const record=editorRecord();
+
+      const reader=new FileReader();
+
+      reader.onerror=()=>notify("The selected image could not be read.");
+
+      reader.onload=()=>{
+        try {
+          const data=reader.result;
+
+          if(!validImage(data))throw Error("Invalid image data.");
+
+          if(editor.type==="characters") {
+            if(stageImage) {
+              const index=Math.max(0,editor.previewStage-1);
+
+              if(!record.stages[index])
+                throw Error("Create or select an advancement stage first.");
+
+              record.stages[index].image=data;
+              editor.previewStage=index+1;
+            } else record.appearance.image=data;
+          } else record.image=data;
+
+          editor.draft=JSON.stringify(record,null,2);
+          editor.dirty=true;
+          $("recordText").value=editor.draft;
+
+          previewEditor();
+          notify("Asset imported. Save the record to keep it.");
+        } catch(error) {
+          notify(error.message);
+        }
+      };
+
+      reader.readAsDataURL(file);
+    } catch(error) {
+      notify(error.message);
+    }
+  });
+}
+
+function importPack(data) {
+  const errors=validatePack(data);
+
+  if(errors.length)
+    throw Error(errors.slice(0,6).join("\n"));
+
+  const stored=readStorage(SAVE_KEY,null);
+  const campaigns=[game,stored].filter(Boolean);
+
+  for(const g of campaigns) {
+    for(const id of g.recruited||[]) {
+      const c=data.characters.find(c=>c.id===id);
+
+      if(!c||c.stages.length<(g.members?.[id]?.stage||0))
+        throw Error("This pack is incompatible with a saved follower: "+id);
+    }
+  }
+
+  if(!confirm("Replace the current local content pack? Export a backup first."))return;
+
+  if(!writeStorage(PACK_KEY,data))return;
+
+  pack=clone(data);
+  selectEditor("characters",pack.characters[0].id);
+  notify("Content pack imported.");
+}
+
+function addExamples() {
+  const data=clone(pack);
+
+  const examples=[
+    ability("moonthread","Moonthread","Veil","drain",17,3,
+      "enemy","Draw silver light from a foe to mend a wound.","rise",true),
+
+    ability("oakwall","Oakwall","Gale","guard",18,2,
+      "allAllies","Raise a screen of living branches.","pulse",true)
+  ];
+
+  for(const s of examples) {
+    if(!data.skills.some(a=>a.id===s.id))
+      data.skills.push(s);
+  }
+
+  const samples=[
+    ["maris_demo","Maris Wold","Moon Physician","Veil",
+      ["veil","moonthread","heal"],"A physician who treats forgotten dreams."],
+
+    ["ellan_demo","Ellan West","Hedge Keeper","Gale",
+      ["pierce","oakwall","wind"],"A gardener who once defended an entire village."]
+  ];
+
+  for(const [id,name,role,affinity,skills,backstory] of samples) {
+    if(data.characters.some(c=>c.id===id))continue;
+
+    const c=clone(BASE_PACK.characters[2]);
+    c.id=id;
+    c.name=name;
+    c.role=role;
+    c.affinity=affinity;
+    c.skills=skills;
+    c.backstory=backstory;
+    c.appearance.style=id==="maris_demo"?2:5;
+    c.appearance.cloth=COLORS[affinity];
+    c.stages[0].name="Keeper of the Western Oath";
+    c.recruit={location:1,seals:0,renown:0,requiresWin:false};
+
+    data.characters.push(c);
+  }
+
+  const errors=validatePack(data);
+  if(errors.length)return notify(errors[0]);
+
+  if(!writeStorage(PACK_KEY,data))return;
+
+  pack=data;
+  selectEditor("characters","maris_demo");
+  notify("Two example characters and two abilities installed.");
+}
+
+/* ============================================================
+   14. FIELD GUIDE, SETTINGS AND CREDITS
+   ============================================================ */
+
+function guideScreen() {
+  return `${header()}
+  <div class="story panel">
+    <h2>The sovereign's field guide</h2>
+
+    <h3>1. Begin your campaign</h3>
+    <p>Travel from the Vault to Gallowsmere. Recruit Odan and Enna.
+    Your first complete party will then have a fighter, healer and
+    agile attacker.</p>
+
+    <h3>2. Reclaim the kingdom</h3>
+    <p>Reclaim Blackroot, Saltwatch and Hallowspire, then enter
+    Vesper Crown. Side encounters provide experience, silver and
+    clues to alternative endings.</p>
+
+    <h3>3. Combat</h3>
+    <p>Each follower acts in speed order. Choose an ability, then a
+    highlighted target. Group abilities activate immediately.
+    Each turn restores one focus, up to six. Brace gives a barrier
+    and restores two additional focus.</p>
+
+    <p>Damage-over-time effects trigger at the beginning of the
+    affected follower's turn. Damage barriers are consumed before
+    health. A defeated follower can be restored with a revival spell.</p>
+
+    <h3>4. Affinity matchups</h3>
+
+    ${AFFINITIES.map(a=>`
+      <p>${affinityLabel(a)} → ${affinityLabel(ADVANTAGE[a])}</p>
+    `).join("")}
+
+    <p>Advantage increases damage by 45%. Reverse disadvantage
+    reduces damage by 28%, except for Dawn and Veil, which are
+    mutually effective. Matching affinities reduce damage by 15%.</p>
+
+    <h3>5. Diadem Resonance</h3>
+    <p>Using a different affinity from your previous party action
+    adds one resonance. At three, the entire party gains focus
+    and the triggering attack deals 35% additional damage.</p>
+
+    <h3>6. Advancement</h3>
+    <p>Every 40 experience grants a level. Visit Company to train
+    with silver and advance professions once their requirements
+    have been met.</p>
+
+    <h3>Controls</h3>
+    <p>Use the mouse or touchscreen to select locations, people,
+    techniques and targets. Tab navigates buttons. Keyboard shortcuts
+    outside battle: M map, C company, J journal, S save, Esc back.</p>
+
+    <h3>Saving</h3>
+    <p>Campaign progress is automatically saved after important
+    actions. Battles begin from a fully restored company.
+    Mid-battle saves are not supported.</p>
+
+    ${button("Understood","back","gold")}
+  </div>`;
+}
+
+function settingsScreen() {
+  return `${header()}
+  <div class="story panel">
+    <h2>Settings</h2>
+
+    <div class="stack">
+      <label><input type="checkbox" data-setting="sound"
+        ${settings.sound?"checked":""}>
+        Synthesized sound effects</label>
+
+      <label><input type="checkbox" data-setting="reduced"
+        ${settings.reduced?"checked":""}>
+        Reduce animation and enemy-turn delays</label>
+
+      <label><input type="checkbox" data-setting="large"
+        ${settings.large?"checked":""}>
+        Larger reading text</label>
+    </div>
+
+    <hr>
+
+    ${button("Back","back")}
+    ${button("Export current save","exportSave","",!game)}
+    ${button("Import campaign","importSave")}
+  </div>`;
+}
+
+function creditsScreen() {
+  return `${header()}
+  <div class="story panel">
+    <h2>Artwork and asset register</h2>
+
+    <p><b>Portraits:</b> Original procedural SVG artwork generated
+    by the portrait function in this file.</p>
+
+    <p><b>World map:</b> Original vector coastlines, forests,
+    settlements, roads and mountains generated by worldArtwork.</p>
+
+    <p><b>Heraldry:</b> Original broken-crown SVG emblem.</p>
+
+    <p><b>Sound:</b> Locally synthesized triangle oscillators using
+    Web Audio. No recorded audio assets.</p>
+
+    <p><b>Typography:</b> Fonts supplied by the operating system.
+    No font files are distributed.</p>
+
+    <p><b>License:</b> The original artwork and source code supplied
+    with this implementation may be used, modified and redistributed
+    under the MIT license presented below.</p>
+
+    <details>
+      <summary>MIT license</summary>
+      <pre>Copyright (c) 2026 The Hollow Diadem contributors
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished
+to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.</pre>
+    </details>
+
+    <p><b>Custom content:</b> Images imported by users remain
+    subject to their respective owners' permissions and licenses.
+    Use only images you own or have permission to use.</p>
+
+    ${button("Back","back")}
+  </div>`;
+}
+
+/* ============================================================
+   15. AUTOMATED DIAGNOSTICS
+   ============================================================ */
+
+let testReport="";
+
+function diagnostics() {
+  const results=[];
+  let passed=0;
+  let failed=0;
+
+  function assert(condition,message="Assertion failed") {
+    if(!condition)throw Error(message);
+  }
+
+  function test(name,fn) {
+    try {
+      fn();
+      results.push("PASS  "+name);
+      passed++;
+    } catch(error) {
+      results.push("FAIL  "+name+"\n      "+error.message);
+      failed++;
+    }
+  }
+
+  test("Base pack is valid",()=>{
+    const errors=validatePack(BASE_PACK);
+    assert(!errors.length,errors.join("; "));
+  });
+
+  test("Current content pack is valid",()=>{
+    const errors=validatePack(pack);
+    assert(!errors.length,errors.join("; "));
+  });
+
+  test("20 original follower records",()=>{
+    assert(BASE_PACK.characters.length===20);
+    assert(new Set(BASE_PACK.characters.map(c=>c.id)).size===20);
+  });
+
+  test("Every base follower has an advancement",()=>{
+    for(const c of BASE_PACK.characters)
+      assert(c.stages.length>0,c.name);
+  });
+
+  test("Every generated portrait is local SVG",()=>{
+    for(const c of BASE_PACK.characters)
+      assert(portrait(c).includes("<svg"),c.name);
+  });
+
+  test("Map connections are bidirectional",()=>{
+    for(const n of WORLD)
+      for(const id of n.links)
+        assert(WORLD[id]?.links.includes(n.id),n.id+" → "+id);
+  });
+
+  test("All map nodes are connected",()=>{
+    const reached=new Set([0]);
+    const queue=[0];
+
+    while(queue.length) {
+      for(const id of WORLD[queue.shift()].links) {
+        if(!reached.has(id)) {
+          reached.add(id);
+          queue.push(id);
+        }
+      }
+    }
+
+    assert(reached.size===WORLD.length);
+  });
+
+  test("Stronghold progression is reachable",()=>{
+    for(const [goal,seals] of [[3,0],[7,1],[10,2],[14,3]]) {
+      const seen=new Set([0]);
+      const q=[0];
+
+      while(q.length) {
+        const current=WORLD[q.shift()];
+
+        for(const id of current.links) {
+          const next=WORLD[id];
+
+          if(!next.secret&&(next.need||0)<=seals&&!seen.has(id)) {
+            seen.add(id);
+            q.push(id);
+          }
+        }
+      }
+
+      assert(seen.has(goal),"Unreachable objective "+goal);
+    }
+  });
+
+  test("Recruitment: opening party is obtainable before combat",()=>{
+    for(const id of ["mira","odan","enna"]) {
+      const c=BASE_PACK.characters.find(x=>x.id===id);
+
+      assert(c.recruit.seals===0);
+      assert(c.recruit.location<=1);
+      assert(!c.recruit.requiresWin);
+    }
+  });
+
+  test("Strong and resisted affinities",()=>{
+    assert(elementMultiplier("Ember","Iron")===1.45);
+    assert(elementMultiplier("Iron","Ember")===.72);
+    assert(elementMultiplier("Tide","Tide")===.85);
+    assert(elementMultiplier("Dawn","Veil")===1.45);
+    assert(elementMultiplier("Veil","Dawn")===1.45);
+  });
+
+  test("Experience level boundaries",()=>{
+    assert(levelOf({xp:39})===1);
+    assert(levelOf({xp:40})===2);
+    assert(levelOf({xp:120})===4);
+  });
+
+  test("Advancement improves statistics and adds a technique",()=>{
+    const c=BASE_PACK.characters[0];
+    const before=getProfile(c,{xp:40,stage:0});
+    const after=getProfile(c,{xp:40,stage:1});
+
+    assert(after.stats.hp>before.stats.hp);
+    assert(after.skills.length>before.skills.length);
+    assert(after.role!==before.role);
+  });
+
+  test("Damage consumes barriers before health",()=>{
+    const unit={hp:50,shield:10};
+
+    assert(takeDamage(unit,7)===0);
+    assert(unit.shield===3&&unit.hp===50);
+    assert(takeDamage(unit,12)===9);
+    assert(unit.hp===41);
+  });
+
+  test("Save data survives JSON round trip",()=>{
+    const g=newGame();
+    g.silver=937;
+    g.victories=[3,7];
+    g.policies={3:"iron",7:"mercy"};
+
+    const loaded=validateSave(JSON.parse(JSON.stringify(g)));
+
+    assert(loaded.silver===937);
+    assert(sealCount(loaded)===2);
+    assert(loaded.policies[7]==="mercy");
+  });
+
+  test("Save rejects duplicate party members",()=>{
+    const g=newGame();
+    g.party=["mira","mira"];
+
+    let rejected=false;
+
+    try {validateSave(g);}
+    catch {rejected=true;}
+
+    assert(rejected);
+  });
+
+  test("Editor rejects unknown ability references",()=>{
+    const data=clone(BASE_PACK);
+    data.characters[0].skills.push("not_a_real_skill");
+
+    assert(validatePack(data).length>0);
+  });
+
+  test("Editor rejects negative costs",()=>{
+    const data=clone(BASE_PACK);
+    data.skills[0].cost=-1;
+
+    assert(validatePack(data).length>0);
+  });
+
+  test("Editor rejects invalid advancement images",()=>{
+    const data=clone(BASE_PACK);
+
+    data.characters[0].stages[0].image="https://example.invalid/asset";
+
+    assert(validatePack(data).length>0);
+  });
+
+  test("Editor accepts a valid duplicated character",()=>{
+    const data=clone(BASE_PACK);
+    const copy=clone(data.characters[0]);
+
+    copy.id="test_follower";
+    copy.name="Test Follower";
+    data.characters.push(copy);
+
+    assert(validatePack(data).length===0);
+  });
+
+  test("Editor accepts multiple advancement stages",()=>{
+    const data=clone(BASE_PACK);
+    const stage=clone(data.characters[0].stages[0]);
+
+    stage.level=5;
+    stage.name="Final Oath";
+
+    data.characters[0].stages.push(stage);
+
+    assert(validatePack(data).length===0);
+  });
+
+  test("Browser storage temporary save integration",()=>{
+    const key=SAVE_KEY+"_diagnostic_"+Date.now();
+
+    try {
+      localStorage.setItem(key,JSON.stringify(newGame()));
+      const restored=JSON.parse(localStorage.getItem(key));
+
+      assert(restored.party[0]==="mira");
+    } finally {
+      localStorage.removeItem(key);
+    }
+  });
+
+  // Isolated simulated encounters use the original campaign pack.
+  const oldPack=pack;
+
+  try {
+    pack=clone(BASE_PACK);
+
+    for(const loc of WORLD.filter(n=>n.encounter!==undefined)) {
+      test("Battle engine terminates: "+loc.name,()=>{
+        const g=newGame();
+
+        g.party=["mira","odan","enna"];
+        g.recruited=[...g.party];
+
+        for(const id of g.party)
+          g.members[id]={xp:120,stage:1};
+
+        const b=createBattle(loc.id,g);
+
+        let actions=0;
+
+        while(!b.result&&actions<1200) {
+          beginTurn(b);
+          if(b.result)break;
+
+          const choice=pickAIAction(b);
+
+          if(choice)
+            assert(performAction(b,choice.s,choice.target));
+          else defendAction(b);
+
+          actions++;
+        }
+
+        assert(b.result==="win"||b.result==="loss",
+          "Battle did not terminate.");
+
+        assert(allUnits(b).every(u=>
+          Number.isFinite(u.hp)&&u.hp>=0&&u.hp<=u.maxHp
+        ),"Invalid health state.");
+      });
+    }
+
+    test("Revival targets only fallen followers",()=>{
+      const g=newGame();
+      g.party=["mira","enna"];
+      g.members.enna={xp:80,stage:1};
+
+      const b=createBattle(2,g);
+      b.allies[0].hp=0;
+
+      const targets=validTargets(b,b.allies[1],skill("revive"));
+
+      assert(targets.length===1);
+      assert(targets[0].identity==="mira");
+    });
+
+    test("Resonance triggers after three affinity changes",()=>{
+      const b=createBattle(2,newGame());
+      const u=b.allies[0];
+
+      b.current=u;
+      b.previousAffinity="Tide";
+      b.resonance=2;
+      u.focus=2;
+
+      const ok=performAction(b,skill("cut"),b.enemies[0].uid);
+
+      assert(ok);
+      assert(b.resonance===0);
+      assert(u.focus===3);
+    });
+  } finally {
+    pack=oldPack;
+  }
+
+  testReport=
+    `${passed} passed · ${failed} failed\n\n`+
+    results.join("\n")+
+    "\n\nSimulated battle termination is not a guarantee of balance,\n"+
+    "human playability, or successful campaign completion.";
+
+  screen="tests";
+  render();
+}
+
+function testsScreen() {
+  return `${header()}
+    <div class="panel">
+      <h2>Automated diagnostics</h2>
+      <p class="muted">
+        These checks run in your browser against local game data and
+        isolated battle states. Campaign progress is not changed.
+      </p>
+      <pre>${esc(testReport)}</pre>
+      <div class="row">
+        ${button("Run again","tests","gold")}
+        ${button("Main menu","menu")}
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   16. RENDERING AND INPUT DISPATCH
+   ============================================================ */
+
+function render() {
+  const views={
+    menu:menuScreen,
+    intro:introScreen,
+    map:worldScreen,
+    company:companyScreen,
+    detail:detailScreen,
+    battle:battleScreen,
+    decision:decisionScreen,
+    ending:endingScreen,
+    journal:journalScreen,
+    editor:editorScreen,
+    guide:guideScreen,
+    settings:settingsScreen,
+    credits:creditsScreen,
+    tests:testsScreen
+  };
+
+  app.innerHTML=(views[screen]||menuScreen)();
+
+  if(screen==="battle"&&$("battleLog"))
+    $("battleLog").scrollTop=$("battleLog").scrollHeight;
+
+  if(screen==="editor")previewEditor();
+}
+
+function navigate(view) {
+  screen=view;
+  render();
+}
+
+function handleAction(action) {
+  const [command,arg]=action.split(":");
+
+  const number=Number(arg);
+
+  if(command!=="edplay")
+    sound(420,.055,350);
+
+  switch(command) {
+    case "new":
+      if(readStorage(SAVE_KEY,null)&&
+        !confirm("Begin a new campaign? The existing save will be replaced when you rise."))return;
+
+      game=newGame();
+      selectedNode=null;
+      navigate("intro");
+      break;
+
+    case "begin":
+      game.tutorial=true;
+      save(true);
+      lastScreen="map";
+      navigate("guide");
+      break;
+
+    case "continue":{
+      const data=readStorage(SAVE_KEY,null);
+
+      if(!data)return notify("No valid local campaign found.");
+
+      loadGame(data);
+      break;
+    }
+
+    case "menu":
+      if(screen==="editor"&&editor.dirty&&
+        !confirm("Discard unsaved editor changes?"))return;
+
+      clearTimeout(battleTimer);
+      battle=null;
+      game=null;
+      navigate("menu");
+      break;
+
+    case "map":
+    case "journal":
+    case "company":
+      if(game&&!battle&&!game.pending&&!game.ending)
+        navigate(command);
+      break;
+
+    case "guide":
+    case "settings":
+    case "credits":
+      lastScreen=screen;
+      navigate(command);
+      break;
+
+    case "back":
+      navigate(lastScreen||"menu");
+      break;
+
+    case "save":
+      save();
+      break;
+
+    case "exportSave":
+      if(game)downloadJSON(game,"diadem-campaign.json");
+      break;
+
+    case "importSave":
+      importJSON(data=>{
+        validateSave(data);
+        if(!confirm("Load this campaign and replace the current save?"))return;
+        loadGame(data);
+        save(true);
+      });
+      break;
+
+    case "node":{
+      if(number===game.location)return;
+
+      const current=WORLD[game.location];
+
+      if(current.links.includes(number)&&availableLocation(WORLD[number]))
+        travel(number);
+      else {
+        selectedNode=number;
+        render();
+      }
+
+      break;
+    }
+
+    case "travel":
+      travel(number);
+      break;
+
+    case "search":
+      searchLocation();
+      break;
+
+    case "recruit":
+      recruit(arg);
+      break;
+
+    case "party":
+      toggleParty(arg);
+      break;
+
+    case "detail":
+      detailId=arg;
+      navigate("detail");
+      break;
+
+    case "advance":
+      advance(arg);
+      break;
+
+    case "train":
+      if(game.silver>=35&&game.members[arg]&&
+        levelOf(game.members[arg])<30) {
+        game.silver-=35;
+        game.members[arg].xp+=40;
+        save(true);
+        notify("Training complete. +40 experience.");
+        render();
+      }
+      break;
+
+    case "battle":
+      startBattle(number);
+      break;
+
+    case "skill":
+      chooseBattleSkill(arg);
+      break;
+
+    case "target":
+      playerAction(arg);
+      break;
+
+    case "defend":
+      if(battle&&!battle.locked&&battle.current?.side==="a"&&!battle.result) {
+        defendAction(battle);
+        beginTurn(battle);
+        battleFlow();
+      }
+      break;
+
+    case "retreat":
+      if(confirm("Withdraw from this battle?")) {
+        clearTimeout(battleTimer);
+        battle=null;
+        navigate("map");
+      }
+      break;
+
+    case "settle":
+      settleBattle();
+      break;
+
+    case "policy":
+      choosePolicy(arg);
+      break;
+
+    case "ending":
+      chooseEnding(arg);
+      break;
+
+    case "postgame":
+      game.ending=null;
+      game.pending=null;
+      screen="map";
+      save(true);
+      render();
+      break;
+
+    case "editor":
+      selectEditor("characters",pack.characters[0].id);
+      break;
+
+    case "edtype":
+      if(editor.dirty&&!confirm("Discard unsaved changes?"))return;
+      selectEditor(arg,pack[arg][0]?.id);
+      break;
+
+    case "edsel":
+      if(editor.dirty&&!confirm("Discard unsaved changes?"))return;
+      selectEditor(editor.type,arg);
+      break;
+
+    case "ednew":
+      newEditorRecord(false);
+      break;
+
+    case "eddup":
+      newEditorRecord(true);
+      break;
+
+    case "edformat":
+      editor.draft=JSON.stringify(editorRecord(),null,2);
+      $("recordText").value=editor.draft;
+      previewEditor();
+      break;
+
+    case "edpreview":
+      editor.draft=editorText();
+      previewEditor();
+      break;
+
+    case "edsave":
+      saveEditorRecord();
+      break;
+
+    case "edremove":
+      removeEditorRecord();
+      break;
+
+    case "edstage":
+      editor.previewStage=number;
+      editor.draft=editorText();
+      previewEditor();
+      break;
+
+    case "edimage":
+      importAsset(false);
+      break;
+
+    case "edstageimage":
+      importAsset(true);
+      break;
+
+    case "edclearimage":{
+      const record=editorRecord();
+
+      if(editor.type==="characters") {
+        if(editor.previewStage>0)
+          record.stages[editor.previewStage-1].image="";
+        else record.appearance.image="";
+      } else record.image="";
+
+      editor.draft=JSON.stringify(record,null,2);
+      editor.dirty=true;
+      $("recordText").value=editor.draft;
+      previewEditor();
+
+      break;
+    }
+
+    case "edplay":{
+      const record=editorRecord();
+      const errors=validatePack(candidatePack(record));
+
+      if(errors.length) {
+        previewEditor();
+        return;
+      }
+
+      const target=$("animationPreview");
+
+      if(target) {
+        target.innerHTML=portrait(character("mira"),0,"large")+
+          animationHTML(record);
+      }
+
+      break;
+    }
+
+    case "examples":
+      addExamples();
+      break;
+
+    case "exportPack":
+      downloadJSON(pack,"diadem-content-pack.json");
+      break;
+
+    case "importPack":
+      importJSON(importPack);
+      break;
+
+    case "resetPack":
+      importPack(clone(BASE_PACK));
+      break;
+
+    case "tests":
+      diagnostics();
+      break;
+  }
+}
+
+document.addEventListener("click",event=>{
+  const item=event.target.closest("[data-act]");
+
+  if(!item||item.disabled)return;
+
+  try {
+    handleAction(item.dataset.act);
+  } catch(error) {
+    console.error(error);
+    notify(error.message);
+
+    if($("edErrors"))
+      $("edErrors").textContent=error.message;
+  }
+});
+
+document.addEventListener("input",event=>{
+  if(event.target.id==="recordText") {
+    editor.draft=event.target.value;
+    editor.dirty=true;
+  }
+});
+
+document.addEventListener("change",event=>{
+  const key=event.target.dataset.setting;
+
+  if(!key)return;
+
+  settings[key]=event.target.checked;
+
+  writeStorage(SETTINGS_KEY,settings);
+  applySettings();
+
+  if(key==="sound")sound(450,.2,690);
+});
+
+document.addEventListener("keydown",event=>{
+  if(["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName))return;
+  if(event.ctrlKey||event.metaKey||event.altKey)return;
+
+  if(event.key==="Enter"&&event.target.matches('[role="button"]')) {
+    event.preventDefault();
+    event.target.click();
+    return;
+  }
+
+  if(event.key==="Escape") {
+    if(screen==="battle"&&battle?.selected&&!battle.locked) {
+      battle.selected=null;
+      render();
+    } else if(screen==="detail") {
+      navigate("company");
+    } else if(["guide","settings","credits"].includes(screen)) {
+      navigate(lastScreen);
+    } else if(["company","journal"].includes(screen)) {
+      navigate("map");
+    }
+
+    return;
+  }
+
+  if(game&&["map","company","journal","detail"].includes(screen)) {
+    const shortcuts={
+      m:"map",c:"company",j:"journal",s:"save"
+    };
+
+    const command=shortcuts[event.key.toLowerCase()];
+
+    if(command)handleAction(command);
+  }
+});
+
+render();
+</script>
+</body>
+</html>
