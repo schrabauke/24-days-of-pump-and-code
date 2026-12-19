@@ -1,0 +1,4501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+<title>Nightshift — Copper Bay</title>
+
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #0b101b;
+    --panel: #142133;
+    --mint: #67f5c2;
+    --gold: #ffd477;
+    --muted: #8ba6bb;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(ellipse at 50% 15%, #1c3141, transparent 65%),
+      #080e18;
+    color: #e3efef;
+    font-family: "Courier New", monospace;
+  }
+
+  main {
+    width: min(1100px, 97vw);
+    padding: 14px 0;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(15px, 2.8vw, 26px);
+    letter-spacing: 2px;
+    font-weight: 900;
+  }
+
+  h1 span {
+    color: var(--mint);
+  }
+
+  .tag {
+    color: var(--gold);
+    font-size: 11px;
+    letter-spacing: 2px;
+  }
+
+  .frame {
+    background: #080e18;
+    border: 3px solid #314b59;
+    box-shadow:
+      0 0 0 5px #0c1623,
+      0 20px 70px #0008;
+    position: relative;
+  }
+
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: crosshair;
+    outline: none;
+    touch-action: none;
+  }
+
+  footer {
+    margin-top: 15px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 20px;
+  }
+
+  b {
+    color: var(--mint);
+  }
+
+  #error {
+    display: none;
+    color: #ff9e99;
+    padding: 14px;
+    white-space: pre-wrap;
+    font-size: 13px;
+    background: #301925;
+  }
+
+  #results {
+    display: none;
+    background: #101e2b;
+    border: 1px solid #385463;
+    padding: 18px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #b4eedd;
+  }
+</style>
+</head>
+
+<body>
+<main>
+  <header>
+    <h1>NIGHTSHIFT <span>// COPPER BAY</span></h1>
+    <div class="tag">OFFLINE ARCADE</div>
+  </header>
+
+  <div class="frame">
+    <canvas
+      id="game"
+      width="512"
+      height="320"
+      tabindex="0"
+      aria-label="Nightshift Copper Bay pixel-art action game">
+    </canvas>
+
+    <div id="error"></div>
+  </div>
+
+  <footer>
+    <span><b>WASD</b> Move / drive</span>
+    <span><b>E</b> Enter / exit</span>
+    <span><b>Mouse</b> Aim / fire</span>
+    <span><b>M</b> Missions</span>
+    <span><b>G</b> Garage</span>
+    <span><b>Esc</b> Pause</span>
+    <span><b>H</b> Help</span>
+  </footer>
+
+  <pre id="results"></pre>
+</main>
+
+<script>
+"use strict";
+
+// ============================================================
+// 01. PLATFORM AND ERROR REPORTING
+// ============================================================
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+
+ctx.imageSmoothingEnabled = false;
+
+const TAU = Math.PI * 2;
+const STEP = 1 / 120;
+
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const random = (a, b) => a + Math.random() * (b - a);
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function showError(message) {
+  const box = document.getElementById("error");
+  box.style.display = "block";
+  box.textContent = "GAME ERROR\n" + message;
+}
+
+window.addEventListener("error", event => {
+  showError(
+    event.message +
+    "\nLine: " + event.lineno +
+    "\nCheck the browser developer console for details."
+  );
+});
+
+window.addEventListener("unhandledrejection", event => {
+  showError(String(event.reason));
+});
+
+// ============================================================
+// 02. PIXEL ART DRAWING HELPERS
+// ============================================================
+
+function rect(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(
+    Math.round(x),
+    Math.round(y),
+    Math.ceil(w),
+    Math.ceil(h)
+  );
+}
+
+function outline(x, y, w, h, color) {
+  rect(x, y, w, 1, color);
+  rect(x, y + h - 1, w, 1, color);
+  rect(x, y, 1, h, color);
+  rect(x + w - 1, y, 1, h, color);
+}
+
+function text(value, x, y, color = "#eef5e3",
+              size = 8, align = "left") {
+  ctx.font = `bold ${size}px monospace`;
+  ctx.textBaseline = "top";
+  ctx.textAlign = align;
+  ctx.fillStyle = color;
+  ctx.fillText(String(value), Math.round(x), Math.round(y));
+}
+
+function center(value, y, color, size) {
+  text(value, WIDTH / 2, y, color, size, "center");
+}
+
+function line(x1, y1, x2, y2, color, width = 1) {
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x1), Math.round(y1));
+  ctx.lineTo(Math.round(x2), Math.round(y2));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function circle(x, y, radius, color) {
+  ctx.beginPath();
+  ctx.arc(Math.round(x), Math.round(y), radius, 0, TAU);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function ring(x, y, radius, color, width = 1) {
+  ctx.beginPath();
+  ctx.arc(Math.round(x), Math.round(y), radius, 0, TAU);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function panel(x, y, w, h) {
+  rect(x + 3, y + 3, w, h, "#050a12aa");
+  rect(x, y, w, h, "#101d2a");
+  outline(x, y, w, h, "#4c7180");
+  rect(x + 1, y + 1, w - 2, 1, "#72b4b6");
+}
+
+function bar(x, y, w, value, max, color) {
+  rect(x, y, w, 5, "#253544");
+  rect(x, y, w * clamp(value / max, 0, 1), 5, color);
+}
+
+// ============================================================
+// 03. ORIGINAL SYNTHESIZED SOUND EFFECTS
+// ============================================================
+
+let audio = null;
+let muted = false;
+
+function initializeAudio() {
+  if (muted) return;
+
+  try {
+    if (!audio) {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (AudioContextClass) {
+        audio = new AudioContextClass();
+      }
+    }
+
+    if (audio && audio.state === "suspended") {
+      audio.resume().catch(() => {});
+    }
+  } catch (_) {
+    audio = null;
+  }
+}
+
+function sound(start, end, duration = 0.1,
+               type = "square", volume = 0.035) {
+  if (!audio || muted) return;
+
+  try {
+    const t = audio.currentTime;
+
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+
+    oscillator.type = type;
+
+    oscillator.frequency.setValueAtTime(
+      Math.max(20, start), t
+    );
+
+    oscillator.frequency.exponentialRampToValueAtTime(
+      Math.max(20, end), t + duration
+    );
+
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(
+      0.0001, t + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.start(t);
+    oscillator.stop(t + duration + 0.02);
+  } catch (_) {}
+}
+
+function successSound() {
+  sound(440, 660, 0.15, "triangle");
+
+  setTimeout(() => {
+    sound(660, 990, 0.2, "triangle");
+  }, 100);
+}
+
+// ============================================================
+// 04. VEHICLE DATABASE — 50 ORIGINAL VEHICLES
+//
+// name, body, speed, acceleration, traction,
+// steering, weight, durability, color
+// ============================================================
+
+const VEHICLE_ROWS = [
+  ["Pip",          "compact", 139,145, 8.2,3.60,0.85, 88,"#ef7669"],
+  ["Moss",         "compact", 132,151, 9.2,3.90,0.78, 82,"#82bd70"],
+  ["Ziplet",       "compact", 148,139, 7.8,3.75,0.82, 83,"#f6d16b"],
+  ["Bubble",       "compact", 129,161,10.0,4.10,0.72, 73,"#81c9d2"],
+  ["Kite",         "compact", 154,150, 8.5,3.40,0.91, 91,"#cab1ed"],
+
+  ["Marrow",       "sedan",   155,126, 8.8,2.90,1.20,120,"#a4b4c2"],
+  ["Hearth",       "sedan",   149,131, 9.5,3.10,1.13,125,"#ad805f"],
+  ["Aster",        "sedan",   165,129, 8.1,2.80,1.22,118,"#a7d6e0"],
+  ["Courier",      "sedan",   159,135, 9.0,3.00,1.15,132,"#e4aa58"],
+  ["Silhouette",   "sedan",   173,133, 7.6,2.75,1.30,128,"#7177a1"],
+
+  ["Redline",      "sport",   212,198, 7.2,3.60,1.02,105,"#ee4d58"],
+  ["Quasar",       "sport",   223,185, 6.4,3.30,1.08, 94,"#7c78ed"],
+  ["Firefly",      "sport",   205,213, 8.0,3.90,0.95, 91,"#ffc35a"],
+  ["Jetstream",    "sport",   232,177, 6.0,3.05,1.12,101,"#40bfdb"],
+  ["Nightglass",   "sport",   218,207, 7.9,3.50,1.04,110,"#b978bc"],
+
+  ["Rivet",        "pickup",  148,117, 6.6,2.70,1.65,172,"#ba7950"],
+  ["Bison",        "pickup",  139,106, 7.1,2.50,1.90,198,"#729c83"],
+  ["Prospector",   "pickup",  155,121, 6.1,2.80,1.58,161,"#eabb67"],
+  ["Cliffside",    "pickup",  145,112, 8.0,2.65,1.80,186,"#97a8b2"],
+  ["Rusthopper",   "pickup",  163,129, 5.6,2.90,1.51,150,"#cc6946"],
+
+  ["Boxbird",      "van",     133,102, 7.4,2.35,1.82,170,"#c7d1c5"],
+  ["Parcel",       "van",     141,110, 7.8,2.55,1.73,158,"#eb9860"],
+  ["Deepfreeze",   "van",     126, 94, 8.2,2.20,2.04,195,"#87c1db"],
+  ["Bandwagon",    "van",     136,107, 6.9,2.40,1.94,182,"#bf83ce"],
+  ["Workshop",     "van",     129, 99, 8.6,2.30,2.12,205,"#ad9c76"],
+
+  ["Hailstone",    "truck",   113, 81, 6.5,1.90,2.80,250,"#a4afbe"],
+  ["Kiln",         "truck",   108, 77, 6.9,1.80,3.05,275,"#ae5e43"],
+  ["Quarry",       "truck",   103, 70, 7.4,1.65,3.40,310,"#dab75d"],
+  ["Longhaul",     "truck",   121, 87, 5.9,2.00,2.65,235,"#589a9c"],
+  ["Bulkhead",     "truck",   116, 83, 7.2,1.85,3.15,290,"#7798bc"],
+
+  ["Dart",         "bike",    193,239, 9.0,4.80,0.42, 52,"#fb8468"],
+  ["Needle",       "bike",    215,222, 7.7,4.40,0.48, 48,"#9bece4"],
+  ["Mayfly",       "bike",    182,251,10.3,5.20,0.36, 45,"#ecbb4f"],
+  ["Locust",       "bike",    203,230, 8.3,4.65,0.46, 58,"#8bd173"],
+  ["Blackwing",    "bike",    226,211, 6.8,4.10,0.51, 55,"#a579d7"],
+
+  ["Pathmaker",    "suv",     155,140, 9.8,2.75,1.75,180,"#649779"],
+  ["Creek",        "suv",     151,135,10.5,2.95,1.60,175,"#8eb6c6"],
+  ["Timber",       "suv",     145,126, 9.4,2.60,1.94,205,"#ad8857"],
+  ["Badlands",     "suv",     164,145, 8.9,2.85,1.85,190,"#de895a"],
+  ["Warden",       "suv",     149,132,10.0,2.50,2.10,225,"#657387"],
+
+  ["Prism",        "drift",   188,172, 3.8,3.70,1.09,116,"#ff76a7"],
+  ["Oilslide",     "drift",   197,161, 3.2,3.40,1.16,124,"#6bacc7"],
+  ["Sundown",      "drift",   181,183, 4.1,3.95,1.00,108,"#f4a24d"],
+  ["Sidewind",     "drift",   201,175, 3.5,3.65,1.13,115,"#bc88de"],
+  ["Comet Tail",   "drift",   190,192, 4.6,3.85,0.98,101,"#71d3a3"],
+
+  ["Fortress",     "armor",   112, 91, 8.8,1.85,3.60,365,"#6e827a"],
+  ["Ironclad",     "armor",   121, 98, 8.1,2.00,3.20,330,"#8294af"],
+  ["Strongbox",    "armor",   105, 84, 9.5,1.70,3.90,400,"#978a66"],
+  ["Barricade",    "armor",   127,106, 7.6,2.15,2.95,305,"#9f7170"],
+  ["Gatekeeper",   "armor",   118, 96, 9.0,1.95,3.45,350,"#72949b"]
+];
+
+function vehicleRadius(body) {
+  if (body === "bike") return 6;
+  if (body === "compact") return 9;
+  if (body === "truck" || body === "armor") return 13;
+  if (body === "van" || body === "pickup") return 12;
+  return 10;
+}
+
+const VEHICLES = VEHICLE_ROWS.map((row, id) => {
+  const [
+    name, body, speed, acceleration, traction,
+    steering, weight, durability, color
+  ] = row;
+
+  return {
+    id, name, body, speed, acceleration,
+    traction, steering, weight, durability,
+    color, radius: vehicleRadius(body)
+  };
+});
+
+// ============================================================
+// 05. WEAPON DATABASE AND HANDMADE PIXEL ICONS
+// ============================================================
+
+const WEAPONS = [
+  {
+    name: "TICK",
+    description: "Reliable precision sidearm",
+    damage: 24, cooldown: .23, speed: 355,
+    heat: 8, range: 220, color: "#ffe398",
+    kind: "normal", pellets: 1, spread: 0,
+    icon: [
+      "...........",
+      ".########..",
+      ".#####.....",
+      "...###.....",
+      "...##......"
+    ]
+  },
+  {
+    name: "STITCH",
+    description: "Rapid automatic fire",
+    damage: 10, cooldown: .075, speed: 325,
+    heat: 5, range: 180, color: "#71e7ce",
+    kind: "normal", pellets: 1, spread: .11,
+    icon: [
+      "...........",
+      "....##.....",
+      ".##########",
+      "##..###....",
+      "....##....."
+    ]
+  },
+  {
+    name: "FANSHOT",
+    description: "Seven-pellet close-range blast",
+    damage: 15, cooldown: .68, speed: 300,
+    heat: 25, range: 113, color: "#ffac75",
+    kind: "normal", pellets: 7, spread: .48,
+    icon: [
+      "...........",
+      "...########",
+      ".#########.",
+      "####.......",
+      "##........."
+    ]
+  },
+  {
+    name: "LONGBOW",
+    description: "Piercing high-velocity shot",
+    damage: 105, cooldown: .97, speed: 720,
+    heat: 35, range: 410, color: "#7be4ff",
+    kind: "pierce", pellets: 1, spread: 0,
+    icon: [
+      "....###....",
+      ".....#.....",
+      "###########",
+      ".####......",
+      "#..##......"
+    ]
+  },
+  {
+    name: "CINDER",
+    description: "Short-range continuous flame",
+    damage: 8, cooldown: .055, speed: 195,
+    heat: 4, range: 92, color: "#ff784b",
+    kind: "flame", pellets: 1, spread: .28,
+    icon: [
+      "..###......",
+      ".#####...#.",
+      ".##########",
+      ".#####...#.",
+      "..##......."
+    ]
+  },
+  {
+    name: "THUMPER",
+    description: "Explosive area damage",
+    damage: 105, cooldown: 1.18, speed: 218,
+    heat: 40, range: 285, color: "#ff9679",
+    kind: "rocket", pellets: 1, spread: 0,
+    icon: [
+      "...........",
+      ".#########.",
+      "###########",
+      ".#########.",
+      "...##......"
+    ]
+  },
+  {
+    name: "BANKSHOT",
+    description: "Ricochets off buildings",
+    damage: 33, cooldown: .31, speed: 340,
+    heat: 13, range: 335, color: "#d1a2ff",
+    kind: "bounce", pellets: 1, spread: 0,
+    icon: [
+      ".......#...",
+      "......#.#..",
+      ".######..#.",
+      ".####......",
+      "...##......"
+    ]
+  },
+  {
+    name: "STATIC",
+    description: "Disables nearby drones",
+    damage: 22, cooldown: 1.55, speed: 0,
+    heat: 34, range: 105, color: "#87d4ff",
+    kind: "emp", pellets: 0, spread: 0,
+    icon: [
+      ".....###...",
+      "....###....",
+      "...#####...",
+      ".....##....",
+      "....##....."
+    ]
+  },
+  {
+    name: "PEBBLE",
+    description: "Deploys proximity mines",
+    damage: 135, cooldown: .82, speed: 0,
+    heat: 23, range: 55, color: "#ffcf74",
+    kind: "mine", pellets: 0, spread: 0,
+    icon: [
+      ".....#.....",
+      "...#####...",
+      "..#######..",
+      ".#########.",
+      "...#...#..."
+    ]
+  },
+  {
+    name: "FIREFORM",
+    description: "Guided drone-seeking missile",
+    damage: 64, cooldown: .78, speed: 185,
+    heat: 29, range: 320, color: "#9bec84",
+    kind: "guided", pellets: 1, spread: 0,
+    icon: [
+      "......##...",
+      "..#######..",
+      ".##########",
+      "..#######..",
+      "......##..."
+    ]
+  }
+];
+
+function drawWeaponIcon(index, x, y, scale = 1) {
+  const w = WEAPONS[index];
+
+  w.icon.forEach((row, j) => {
+    [...row].forEach((pixel, i) => {
+      if (pixel === "#") {
+        rect(
+          x + i * scale,
+          y + j * scale,
+          scale, scale,
+          j < 3 ? w.color : "#92a9ba"
+        );
+      }
+    });
+  });
+}
+
+// ============================================================
+// 06. CITY LAYOUT
+// ============================================================
+
+const GRID = 216;
+const ORIGIN = 80;
+const WORLD = ORIGIN * 2 + GRID * 6;
+
+function node(column, row) {
+  return {
+    x: ORIGIN + column * GRID,
+    y: ORIGIN + row * GRID
+  };
+}
+
+function alley(column, row) {
+  const p = node(column, row);
+  return { x: p.x + 108, y: p.y + 108 };
+}
+
+const DISTRICTS = [
+  {
+    name: "TIDEWORKS",
+    floor: "#394e5a",
+    roof: "#537985",
+    wall: "#344f62",
+    accent: "#75d9d1"
+  },
+  {
+    name: "NEON MARKET",
+    floor: "#554555",
+    roof: "#835875",
+    wall: "#573d58",
+    accent: "#ff8fc0"
+  },
+  {
+    name: "NORTH STACKS",
+    floor: "#494e5b",
+    roof: "#67748f",
+    wall: "#414d68",
+    accent: "#a9baff"
+  },
+  {
+    name: "MOSS GARDENS",
+    floor: "#3c584e",
+    roof: "#58876b",
+    wall: "#385e52",
+    accent: "#a7e781"
+  },
+  {
+    name: "EMBER ROW",
+    floor: "#594a44",
+    roof: "#94624d",
+    wall: "#654738",
+    accent: "#ffb779"
+  },
+  {
+    name: "FOUNDRY END",
+    floor: "#495058",
+    roof: "#747579",
+    wall: "#454952",
+    accent: "#c9c0a2"
+  }
+];
+
+function districtAt(x, y) {
+  const col = clamp(Math.floor((x - ORIGIN) / GRID), 0, 5);
+  const row = clamp(Math.floor((y - ORIGIN) / GRID), 0, 5);
+
+  return DISTRICTS[
+    Math.floor(col / 2) + (row >= 3 ? 3 : 0)
+  ];
+}
+
+const buildings = [];
+
+for (let row = 0; row < 6; row++) {
+  for (let col = 0; col < 6; col++) {
+    const p = node(col, row);
+    const district = districtAt(p.x + 108, p.y + 108);
+
+    for (let half = 0; half < 2; half++) {
+      buildings.push({
+        x: p.x + 46,
+        y: p.y + 45 + half * 73,
+        w: 124,
+        h: 53,
+        district,
+        seed: row * 17 + col * 7 + half
+      });
+    }
+  }
+}
+
+// Hidden caches are placed in pedestrian alleys.
+const secrets = [
+  alley(0,0), alley(1,2), alley(2,1),
+  alley(3,0), alley(4,1), alley(5,2),
+  alley(0,4), alley(1,5), alley(2,3),
+  alley(3,5), alley(4,4), alley(5,3)
+];
+
+function overlapsBuilding(x, y, radius, b) {
+  const nearestX = clamp(x, b.x, b.x + b.w);
+  const nearestY = clamp(y, b.y, b.y + b.h);
+
+  const dx = x - nearestX;
+  const dy = y - nearestY;
+
+  return dx * dx + dy * dy < radius * radius;
+}
+
+function blocked(x, y, radius) {
+  if (
+    x < 20 + radius ||
+    y < 20 + radius ||
+    x > WORLD - 20 - radius ||
+    y > WORLD - 20 - radius
+  ) {
+    return true;
+  }
+
+  for (const b of buildings) {
+    if (
+      x + radius < b.x ||
+      x - radius > b.x + b.w ||
+      y + radius < b.y ||
+      y - radius > b.y + b.h
+    ) {
+      continue;
+    }
+
+    if (overlapsBuilding(x, y, radius, b)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// ============================================================
+// 07. MISSION DATABASE
+// ============================================================
+
+const MISSIONS = [
+  {
+    name: "First Fare",
+    type: "delivery",
+    description: "Deliver a sealed parcel to Tideworks.",
+    instruction: "Reach the dock. Keep your ride intact.",
+    start: node(3,3),
+    vehicle: 8,
+    time: 65,
+    reward: 350,
+    points: [node(0,1)]
+  },
+  {
+    name: "Green Circuit",
+    type: "race",
+    description: "Complete a six-gate street circuit.",
+    instruction: "Drive through the numbered gates.",
+    start: node(1,4),
+    vehicle: 12,
+    time: 40,
+    reward: 550,
+    points: [
+      node(1,3), node(3,3), node(3,5),
+      node(2,5), node(1,5), node(1,4)
+    ]
+  },
+  {
+    name: "Loose Change",
+    type: "collect",
+    description: "Collect five missing power cells.",
+    instruction: "Collect yellow cells in any order.",
+    start: node(3,3),
+    vehicle: 1,
+    time: 80,
+    reward: 450,
+    points: [
+      node(2,3), node(4,3), node(3,2),
+      node(4,4), node(2,4)
+    ]
+  },
+  {
+    name: "Static Rain",
+    type: "hunt",
+    description: "Disable eight rogue security drones.",
+    instruction: "Destroy eight hostile drones.",
+    start: node(3,3),
+    vehicle: 39,
+    time: 85,
+    reward: 700,
+    target: 8
+  },
+  {
+    name: "Live Wire",
+    type: "survive",
+    description: "Survive a forty-second drone lockdown.",
+    instruction: "Stay alive until lockdown ends.",
+    start: node(5,2),
+    vehicle: 46,
+    time: 40,
+    reward: 650
+  },
+  {
+    name: "Ghost Signal",
+    type: "pursuit",
+    description: "Pursue and destroy a courier drone.",
+    instruction: "Chase the marked courier drone.",
+    start: node(1,1),
+    vehicle: 10,
+    time: 65,
+    reward: 850
+  },
+  {
+    name: "Needle Thread",
+    type: "foot",
+    description: "Recover three chips from narrow alleys.",
+    instruction: "On foot: collect all three chips.",
+    start: node(2,2),
+    vehicle: null,
+    time: 85,
+    reward: 600,
+    points: [
+      alley(2,2), alley(3,2), alley(3,3)
+    ]
+  },
+  {
+    name: "Cold Chain",
+    type: "fragile",
+    description: "Deliver temperature-sensitive cargo.",
+    instruction: "Reach the destination above 60% armor.",
+    start: node(5,5),
+    vehicle: 22,
+    time: 75,
+    reward: 850,
+    points: [node(0,0)]
+  },
+  {
+    name: "Breakwater",
+    type: "defend",
+    description: "Protect a municipal power beacon.",
+    instruction: "Defend the beacon for 35 seconds.",
+    start: node(3,4),
+    vehicle: 37,
+    time: 35,
+    reward: 900
+  },
+  {
+    name: "Last Exit",
+    type: "escape",
+    description: "Escape through four gates under attack.",
+    instruction: "Reach all four gates while pursued.",
+    start: node(5,5),
+    vehicle: 44,
+    time: 65,
+    reward: 1100,
+    points: [
+      node(4,5), node(4,2),
+      node(2,2), node(0,2)
+    ]
+  }
+];
+
+// ============================================================
+// 08. LOCAL SAVE DATA
+// ============================================================
+
+const SAVE_KEY = "nightshift-copper-bay-v1";
+
+function newSave() {
+  return {
+    version: 1,
+    cash: 0,
+    completed: [],
+    secrets: [],
+    bestTimes: {},
+    selectedVehicle: 8,
+    weapon: 0,
+    tutorialDone: false
+  };
+}
+
+function normalizeSave(raw) {
+  if (!raw || raw.version !== 1) return newSave();
+
+  const result = newSave();
+
+  result.cash = Number.isFinite(raw.cash)
+    ? clamp(Math.floor(raw.cash), 0, 999999999)
+    : 0;
+
+  const filterIds = (values, count) => {
+    if (!Array.isArray(values)) return [];
+
+    return [...new Set(values.filter(value =>
+      Number.isInteger(value) &&
+      value >= 0 && value < count
+    ))];
+  };
+
+  result.completed = filterIds(raw.completed, MISSIONS.length);
+  result.secrets = filterIds(raw.secrets, secrets.length);
+
+  if (raw.bestTimes && typeof raw.bestTimes === "object") {
+    for (let i = 0; i < MISSIONS.length; i++) {
+      const time = raw.bestTimes[i];
+
+      if (Number.isFinite(time) && time >= 0) {
+        result.bestTimes[i] = time;
+      }
+    }
+  }
+
+  if (
+    Number.isInteger(raw.selectedVehicle) &&
+    VEHICLES[raw.selectedVehicle]
+  ) {
+    result.selectedVehicle = raw.selectedVehicle;
+  }
+
+  if (Number.isInteger(raw.weapon) && WEAPONS[raw.weapon]) {
+    result.weapon = raw.weapon;
+  }
+
+  result.tutorialDone = raw.tutorialDone === true;
+
+  return result;
+}
+
+function decodeSave(value) {
+  try {
+    return normalizeSave(JSON.parse(value));
+  } catch (_) {
+    return newSave();
+  }
+}
+
+let storageAvailable = true;
+
+function loadProgress() {
+  try {
+    return decodeSave(localStorage.getItem(SAVE_KEY));
+  } catch (_) {
+    storageAvailable = false;
+    return newSave();
+  }
+}
+
+let progress = loadProgress();
+
+function saveProgress() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+    storageAvailable = true;
+  } catch (_) {
+    storageAvailable = false;
+  }
+}
+
+// ============================================================
+// 09. RUNTIME GAME STATE
+// ============================================================
+
+let mode = "menu";
+let previousMode = "play";
+
+let selected = 0;
+let menuIndex = 0;
+let garageIndex = progress.selectedVehicle;
+
+let worldTime = 0;
+let animationTime = 0;
+let cameraShake = 0;
+let hitFlash = 0;
+
+let activeMission = null;
+let missionResult = null;
+
+let droneTimer = 0;
+
+let toast = "";
+let toastTime = 0;
+
+let weaponIndex = progress.weapon;
+let heat = 0;
+let overheated = false;
+let fireCooldown = 0;
+
+let player;
+let cars = [];
+let enemies = [];
+let bullets = [];
+let mines = [];
+let particles = [];
+let effects = [];
+
+const camera = { x: 0, y: 0 };
+
+const keys = new Set();
+
+const mouse = {
+  x: WIDTH / 2 + 75,
+  y: HEIGHT / 2,
+  down: false
+};
+
+function notify(message, duration = 2.4) {
+  toast = message;
+  toastTime = duration;
+}
+
+function createPlayer(position) {
+  return {
+    x: position.x,
+    y: position.y,
+    vx: 0,
+    vy: 0,
+    hp: 100,
+    invulnerable: 0,
+    car: null,
+    angle: 0,
+    walk: 0,
+    repair: 0
+  };
+}
+
+function createCar(id, position, angle = 0) {
+  const type = VEHICLES[id];
+
+  return {
+    id,
+    x: position.x,
+    y: position.y,
+    angle,
+    vx: 0,
+    vy: 0,
+    hp: type.durability,
+    radius: type.radius,
+    collisionTimer: 0
+  };
+}
+
+function makeFleet() {
+  const fleet = [];
+
+  for (let i = 0; i < 50; i++) {
+    let position;
+
+    if (i < 42) {
+      const p = node(i % 6, Math.floor(i / 6));
+      position = { x: p.x + 84, y: p.y + 27 };
+    } else {
+      const k = i - 42;
+      const p = node(k % 6, 1 + Math.floor(k / 6));
+
+      position = { x: p.x + 142, y: p.y - 27 };
+    }
+
+    fleet.push(createCar(i, position, i % 2 ? Math.PI : 0));
+  }
+
+  return fleet;
+}
+
+function resetWorld(start = node(3,3)) {
+  player = createPlayer(start);
+  cars = makeFleet();
+
+  enemies = [];
+  bullets = [];
+  mines = [];
+  particles = [];
+  effects = [];
+
+  activeMission = null;
+  missionResult = null;
+
+  heat = 0;
+  overheated = false;
+  fireCooldown = 0;
+  droneTimer = 2;
+  hitFlash = 0;
+  cameraShake = 0;
+  toastTime = 0;
+
+  camera.x = player.x;
+  camera.y = player.y;
+
+  clearInput();
+}
+
+function currentActor() {
+  return player.car || player;
+}
+
+function updateCamera() {
+  const actor = currentActor();
+
+  camera.x = clamp(actor.x, WIDTH / 2, WORLD - WIDTH / 2);
+  camera.y = clamp(actor.y, HEIGHT / 2, WORLD - HEIGHT / 2);
+}
+
+function enterCar(car) {
+  if (!car || car.hp <= 0) return;
+
+  player.car = car;
+  player.x = car.x;
+  player.y = car.y;
+
+  player.vx = 0;
+  player.vy = 0;
+
+  const spec = VEHICLES[car.id];
+
+  notify(spec.name.toUpperCase() + " // " + spec.body.toUpperCase());
+
+  sound(90, 260, .22, "sawtooth");
+}
+
+function startFreeRoam() {
+  resetWorld();
+
+  const car = createCar(progress.selectedVehicle, node(3,3));
+  cars.push(car);
+  enterCar(car);
+
+  mode = "play";
+  updateCamera();
+
+  if (!progress.tutorialDone) {
+    previousMode = "play";
+    mode = "tutorial";
+  }
+}
+
+function nearbyCar() {
+  let nearest = null;
+  let best = 28;
+
+  for (const car of cars) {
+    if (car === player.car || car.hp <= 0) continue;
+
+    const d = distance(player, car);
+
+    if (d < best) {
+      best = d;
+      nearest = car;
+    }
+  }
+
+  return nearest;
+}
+
+function actorBlocked(x, y, radius, ignoreCar = null) {
+  if (blocked(x, y, radius)) return true;
+
+  for (const car of cars) {
+    if (car === ignoreCar || car.hp <= 0) continue;
+
+    if (Math.hypot(x - car.x, y - car.y) <
+        radius + car.radius) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function switchVehicle() {
+  if (player.car) {
+    const car = player.car;
+
+    if (Math.hypot(car.vx, car.vy) > 55) {
+      notify("SLOW DOWN BEFORE EXITING.");
+      return;
+    }
+
+    for (let i = 0; i < 12; i++) {
+      const angle = car.angle + Math.PI / 2 + i * TAU / 12;
+      const radius = car.radius + 8;
+
+      const x = car.x + Math.cos(angle) * radius;
+      const y = car.y + Math.sin(angle) * radius;
+
+      if (!actorBlocked(x, y, 5)) {
+        player.car = null;
+        player.x = x;
+        player.y = y;
+        car.vx = car.vy = 0;
+
+        notify("ON FOOT // E TO ENTER A RIDE.");
+        sound(210, 120, .12);
+        return;
+      }
+    }
+
+    notify("NO ROOM TO EXIT.");
+    return;
+  }
+
+  const car = nearbyCar();
+
+  if (car) {
+    enterCar(car);
+  } else {
+    notify("MOVE CLOSER TO A VEHICLE.");
+  }
+}
+
+// ============================================================
+// 10. MOVEMENT AND VEHICLE PHYSICS
+// ============================================================
+
+function held(...codes) {
+  return codes.some(code => keys.has(code));
+}
+
+function moveWalker(dt) {
+  let dx =
+    Number(held("KeyD", "ArrowRight")) -
+    Number(held("KeyA", "ArrowLeft"));
+
+  let dy =
+    Number(held("KeyS", "ArrowDown")) -
+    Number(held("KeyW", "ArrowUp"));
+
+  const length = Math.hypot(dx, dy);
+
+  if (length > 0) {
+    dx /= length;
+    dy /= length;
+
+    player.walk += dt * 12;
+  }
+
+  const speed = held("ShiftLeft", "ShiftRight") ? 108 : 73;
+
+  const nx = player.x + dx * speed * dt;
+  const ny = player.y + dy * speed * dt;
+
+  if (!actorBlocked(nx, player.y, 5)) {
+    player.x = nx;
+  }
+
+  if (!actorBlocked(player.x, ny, 5)) {
+    player.y = ny;
+  }
+
+  player.angle = Math.atan2(
+    camera.y + mouse.y - HEIGHT / 2 - player.y,
+    camera.x + mouse.x - WIDTH / 2 - player.x
+  );
+}
+
+function impactCar(car, normalSpeed) {
+  if (normalSpeed < 25 || car.collisionTimer > 0) return;
+
+  const spec = VEHICLES[car.id];
+
+  car.collisionTimer = .25;
+
+  const damage =
+    (normalSpeed - 25) * .12 / Math.sqrt(spec.weight);
+
+  car.hp -= damage;
+
+  cameraShake = Math.max(cameraShake, normalSpeed * .018);
+
+  burst(car.x, car.y, "#ffc977", 7, 45);
+
+  sound(125, 35, .14, "sawtooth");
+
+  if (car.hp <= 0) {
+    destroyPlayerCar();
+  }
+}
+
+function moveCar(dt) {
+  const car = player.car;
+  if (!car) return;
+
+  const spec = VEHICLES[car.id];
+
+  car.collisionTimer = Math.max(0, car.collisionTimer - dt);
+
+  const forward =
+    Number(held("KeyW", "ArrowUp")) -
+    Number(held("KeyS", "ArrowDown"));
+
+  const steering =
+    Number(held("KeyD", "ArrowRight")) -
+    Number(held("KeyA", "ArrowLeft"));
+
+  const handbrake = held("Space");
+
+  let fx = Math.cos(car.angle);
+  let fy = Math.sin(car.angle);
+
+  let longitudinal = car.vx * fx + car.vy * fy;
+
+  const steeringStrength =
+    clamp(Math.abs(longitudinal) / 35, 0, 1);
+
+  const reverseFactor = longitudinal < -2 ? -1 : 1;
+
+  car.angle +=
+    steering * spec.steering * dt *
+    steeringStrength * reverseFactor *
+    (handbrake ? 1.45 : 1);
+
+  fx = Math.cos(car.angle);
+  fy = Math.sin(car.angle);
+
+  longitudinal = car.vx * fx + car.vy * fy;
+
+  let lateral = car.vx * -fy + car.vy * fx;
+
+  const braking = forward * longitudinal < 0;
+
+  if (forward !== 0) {
+    longitudinal +=
+      forward * spec.acceleration *
+      (braking ? 1.8 : 1) * dt;
+  } else {
+    longitudinal *= Math.exp(-1.25 * dt);
+  }
+
+  if (handbrake) {
+    longitudinal *= Math.exp(-2.3 * dt);
+  }
+
+  const traction = spec.traction * (handbrake ? .16 : 1);
+
+  lateral *= Math.exp(-traction * dt);
+
+  longitudinal = clamp(
+    longitudinal,
+    -spec.speed * .44,
+    spec.speed
+  );
+
+  car.vx = fx * longitudinal - fy * lateral;
+  car.vy = fy * longitudinal + fx * lateral;
+
+  if (
+    Math.abs(lateral) > 33 &&
+    Math.random() < dt * 26
+  ) {
+    particles.push({
+      x: car.x - fx * 8,
+      y: car.y - fy * 8,
+      vx: random(-10,10),
+      vy: random(-10,10),
+      life: .34,
+      max: .34,
+      color: "#84959a",
+      size: 2
+    });
+  }
+
+  // Substeps prevent high-speed tunneling through thin obstacles.
+  const steps = Math.max(
+    1,
+    Math.ceil(Math.hypot(car.vx, car.vy) * dt / 3)
+  );
+
+  for (let i = 0; i < steps && player.car; i++) {
+    const nx = car.x + car.vx * dt / steps;
+    const ny = car.y + car.vy * dt / steps;
+
+    if (!actorBlocked(nx, car.y, car.radius, car)) {
+      car.x = nx;
+    } else {
+      impactCar(car, Math.abs(car.vx));
+      car.vx *= -.22;
+    }
+
+    if (!player.car) break;
+
+    if (!actorBlocked(car.x, ny, car.radius, car)) {
+      car.y = ny;
+    } else {
+      impactCar(car, Math.abs(car.vy));
+      car.vy *= -.22;
+    }
+  }
+
+  if (player.car) {
+    player.x = car.x;
+    player.y = car.y;
+  }
+}
+
+// ============================================================
+// 11. PARTICLES AND DAMAGE
+// ============================================================
+
+function burst(x, y, color, count = 8, speed = 65) {
+  for (let i = 0; i < count; i++) {
+    const angle = random(0, TAU);
+    const velocity = random(10, speed);
+    const life = random(.13, .42);
+
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * velocity,
+      vy: Math.sin(angle) * velocity,
+      life,
+      max: life,
+      color,
+      size: Math.random() > .5 ? 2 : 1
+    });
+  }
+}
+
+function pulse(x, y, radius, color) {
+  effects.push({
+    x, y, radius, color,
+    life: .32,
+    max: .32
+  });
+}
+
+function updateEffects(dt) {
+  for (const particle of particles) {
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    particle.life -= dt;
+  }
+
+  for (const effect of effects) {
+    effect.life -= dt;
+  }
+
+  particles = particles.filter(p => p.life > 0).slice(-450);
+  effects = effects.filter(e => e.life > 0);
+
+  cameraShake *= Math.exp(-13 * dt);
+  hitFlash = Math.max(0, hitFlash - dt);
+}
+
+function destroyPlayerCar() {
+  const car = player.car;
+  if (!car) return;
+
+  car.hp = 0;
+
+  burst(car.x, car.y, "#ff8e55", 28, 100);
+  pulse(car.x, car.y, 38, "#ffce72");
+
+  sound(130, 25, .42, "sawtooth");
+
+  cameraShake = 7;
+
+  player.car = null;
+  player.x = car.x;
+  player.y = car.y;
+  player.invulnerable = 1.5;
+
+  player.hp = Math.max(1, player.hp - 24);
+
+  if (activeMission && activeMission.originalCar === car) {
+    const type = activeMission.def.type;
+
+    if (["delivery", "fragile", "race"].includes(type)) {
+      finishMission(false, "Your assigned vehicle was destroyed.");
+      return;
+    }
+  }
+
+  notify("VEHICLE LOST! FIND ANOTHER RIDE.");
+}
+
+function damagePlayer(amount) {
+  if (player.invulnerable > 0 || mode !== "play") return;
+
+  player.invulnerable = .20;
+  hitFlash = .13;
+  cameraShake = 2;
+
+  if (player.car) {
+    const spec = VEHICLES[player.car.id];
+
+    player.car.hp -= amount / Math.sqrt(spec.weight);
+
+    if (player.car.hp <= 0) {
+      destroyPlayerCar();
+    }
+  } else {
+    player.hp -= amount;
+
+    if (player.hp <= 0) {
+      if (activeMission) {
+        finishMission(false, "Your operator was knocked out.");
+      } else {
+        missionResult = {
+          success: false,
+          title: "SHIFT INTERRUPTED",
+          message: "Your operator was recovered.",
+          missionId: null,
+          reward: 0
+        };
+
+        mode = "result";
+        clearInput();
+      }
+    }
+  }
+
+  sound(170, 75, .1, "triangle");
+}
+
+// ============================================================
+// 12. DRONES AND OPPONENT AI
+// ============================================================
+
+function makeEnemy(x, y, kind = "scout") {
+  const heavy = kind === "heavy";
+  const courier = kind === "courier";
+
+  const hp = courier ? 230 : heavy ? 110 : 55;
+
+  return {
+    x, y, kind,
+    hp, maxHp: hp,
+    radius: courier ? 10 : heavy ? 9 : 7,
+    speed: courier ? 82 : heavy ? 28 : 47,
+    cooldown: random(.45, 1.45),
+    stun: 0,
+    hit: 0,
+    phase: random(0, TAU),
+    pathIndex: 0
+  };
+}
+
+function spawnEnemy(target = currentActor(), heavy = false) {
+  const angle = random(0, TAU);
+  const range = random(120, 175);
+
+  const x = clamp(
+    target.x + Math.cos(angle) * range, 30, WORLD - 30
+  );
+
+  const y = clamp(
+    target.y + Math.sin(angle) * range, 30, WORLD - 30
+  );
+
+  enemies.push(makeEnemy(x, y, heavy ? "heavy" : "scout"));
+}
+
+function destroyEnemy(enemy) {
+  if (enemy.dead) return;
+
+  enemy.dead = true;
+
+  burst(enemy.x, enemy.y, "#ff9973", 14, 85);
+  pulse(enemy.x, enemy.y, 18, "#ffe185");
+
+  sound(165, 33, .18, "sawtooth");
+
+  if (activeMission) {
+    activeMission.kills++;
+  } else {
+    progress.cash += 15;
+    saveProgress();
+  }
+}
+
+function damageEnemy(enemy, damage) {
+  if (enemy.dead) return;
+
+  enemy.hp -= damage;
+  enemy.hit = .09;
+
+  if (enemy.hp <= 0) destroyEnemy(enemy);
+}
+
+const COURIER_PATH = [
+  node(5,1), node(5,5), node(1,5), node(1,1)
+];
+
+function updateEnemies(dt) {
+  const mission = activeMission;
+  const type = mission ? mission.def.type : "free";
+
+  droneTimer -= dt;
+
+  const limit =
+    type === "hunt" ? 5 :
+    type === "survive" ? 6 :
+    type === "escape" ? 5 :
+    type === "defend" ? 5 :
+    type === "free" ? 3 : 0;
+
+  if (limit && droneTimer <= 0 && enemies.length < limit) {
+    const target =
+      type === "defend" ? mission.beacon : currentActor();
+
+    spawnEnemy(target, Math.random() < .18);
+
+    droneTimer =
+      type === "free" ? 5.3 :
+      type === "hunt" ? 1.8 : 2.7;
+  }
+
+  for (const enemy of enemies) {
+    if (enemy.dead) continue;
+
+    enemy.hit = Math.max(0, enemy.hit - dt);
+    enemy.stun = Math.max(0, enemy.stun - dt);
+
+    if (enemy.stun > 0) continue;
+
+    if (enemy.kind === "courier") {
+      const target = COURIER_PATH[enemy.pathIndex];
+
+      const dx = target.x - enemy.x;
+      const dy = target.y - enemy.y;
+
+      const d = Math.hypot(dx, dy) || 1;
+
+      if (d < 4) {
+        enemy.pathIndex =
+          (enemy.pathIndex + 1) % COURIER_PATH.length;
+      } else {
+        enemy.x += dx / d * enemy.speed * dt;
+        enemy.y += dy / d * enemy.speed * dt;
+      }
+
+      continue;
+    }
+
+    const defending =
+      activeMission && activeMission.def.type === "defend";
+
+    const target = defending
+      ? activeMission.beacon
+      : currentActor();
+
+    const dx = target.x - enemy.x;
+    const dy = target.y - enemy.y;
+    const d = Math.hypot(dx, dy) || 1;
+
+    enemy.phase += dt * 2;
+
+    const desired = defending ? 41 : 65;
+
+    const forward =
+      d > desired ? 1 :
+      d < desired - 15 ? -.4 : 0;
+
+    const sideways =
+      Math.sin(enemy.phase) * (defending ? .12 : .48);
+
+    // Floating drones can cross rooftops.
+    enemy.x += (
+      dx / d * forward - dy / d * sideways
+    ) * enemy.speed * dt;
+
+    enemy.y += (
+      dy / d * forward + dx / d * sideways
+    ) * enemy.speed * dt;
+
+    enemy.x = clamp(enemy.x, 25, WORLD - 25);
+    enemy.y = clamp(enemy.y, 25, WORLD - 25);
+
+    enemy.cooldown -= dt;
+
+    if (d < 155 && enemy.cooldown <= 0) {
+      const angle = Math.atan2(dy, dx) + random(-.07, .07);
+
+      bullets.push({
+        x: enemy.x,
+        y: enemy.y,
+        vx: Math.cos(angle) * 125,
+        vy: Math.sin(angle) * 125,
+        damage: enemy.kind === "heavy" ? 13 : 8,
+        remaining: 195,
+        color: "#ff6774",
+        enemy: true,
+        kind: "hostile",
+        hit: new Set(),
+        bounce: 0
+      });
+
+      enemy.cooldown = enemy.kind === "heavy" ? 1.7 : 2.15;
+    }
+
+    if (player.car && distance(enemy, player.car) < 15) {
+      const v = Math.hypot(player.car.vx, player.car.vy);
+
+      if (v > 55 && !enemy.dead) {
+        damageEnemy(
+          enemy,
+          v * .42 * VEHICLES[player.car.id].weight
+        );
+
+        enemy.stun = .55;
+
+        if (!enemy.dead) damagePlayer(5);
+      }
+    }
+  }
+
+  enemies = enemies.filter(e => !e.dead);
+}
+
+// ============================================================
+// 13. WEAPON AND PROJECTILE SYSTEM
+// ============================================================
+
+function selectWeapon(index) {
+  weaponIndex = (index + WEAPONS.length) % WEAPONS.length;
+  progress.weapon = weaponIndex;
+  saveProgress();
+
+  notify(WEAPONS[weaponIndex].name);
+  sound(340, 440, .06, "triangle");
+}
+
+function nearestEnemy(x, y, radius = 9999) {
+  let best = null;
+
+  for (const enemy of enemies) {
+    if (enemy.dead) continue;
+
+    const d = Math.hypot(enemy.x - x, enemy.y - y);
+
+    if (d < radius) {
+      radius = d;
+      best = enemy;
+    }
+  }
+
+  return best;
+}
+
+function detonate(x, y, damage, radius) {
+  for (const enemy of enemies) {
+    if (enemy.dead) continue;
+
+    const d = Math.hypot(enemy.x - x, enemy.y - y);
+
+    if (d <= radius) {
+      damageEnemy(
+        enemy,
+        damage * (1 - .45 * d / radius)
+      );
+    }
+  }
+
+  burst(x, y, "#ffad63", 20, 95);
+  pulse(x, y, radius, "#ffcd80");
+
+  cameraShake = Math.max(cameraShake, 3.4);
+
+  sound(105, 25, .32, "sawtooth");
+}
+
+function fireWeapon() {
+  if (fireCooldown > 0 || overheated) return;
+
+  const actor = currentActor();
+  const weapon = WEAPONS[weaponIndex];
+
+  const aimX = camera.x + mouse.x - WIDTH / 2;
+  const aimY = camera.y + mouse.y - HEIGHT / 2;
+
+  const angle = Math.atan2(
+    aimY - actor.y,
+    aimX - actor.x
+  );
+
+  fireCooldown = weapon.cooldown;
+  heat = Math.min(100, heat + weapon.heat);
+
+  if (heat >= 100) overheated = true;
+
+  if (weapon.kind === "emp") {
+    for (const enemy of enemies) {
+      if (distance(actor, enemy) <= weapon.range) {
+        enemy.stun = 2.8;
+        damageEnemy(enemy, weapon.damage);
+      }
+    }
+
+    pulse(actor.x, actor.y, weapon.range, weapon.color);
+    sound(1000, 70, .4, "sine");
+    return;
+  }
+
+  if (weapon.kind === "mine") {
+    mines.push({
+      x: actor.x,
+      y: actor.y,
+      arm: .45,
+      life: 30,
+      damage: weapon.damage
+    });
+
+    if (mines.length > 12) mines.shift();
+
+    sound(230, 600, .11, "triangle");
+    return;
+  }
+
+  for (let i = 0; i < weapon.pellets; i++) {
+    let offset;
+
+    if (weapon.pellets > 1) {
+      offset =
+        (i / (weapon.pellets - 1) - .5) * weapon.spread;
+    } else {
+      offset = random(-weapon.spread, weapon.spread);
+    }
+
+    const a = angle + offset;
+
+    bullets.push({
+      x: actor.x + Math.cos(a) * 6,
+      y: actor.y + Math.sin(a) * 6,
+
+      vx: Math.cos(a) * weapon.speed,
+      vy: Math.sin(a) * weapon.speed,
+
+      damage: weapon.damage,
+      remaining: weapon.range,
+      color: weapon.color,
+
+      enemy: false,
+      kind: weapon.kind,
+      hit: new Set(),
+      bounce: weapon.kind === "bounce" ? 3 : 0
+    });
+  }
+
+  burst(
+    actor.x + Math.cos(angle) * 10,
+    actor.y + Math.sin(angle) * 10,
+    weapon.color,
+    3,
+    25
+  );
+
+  if (weapon.kind === "rocket") {
+    sound(110, 45, .3, "sawtooth");
+  } else if (weapon.kind === "pierce") {
+    sound(880, 130, .19, "triangle");
+  } else {
+    sound(280, 75, .085, "square", .017);
+  }
+}
+
+function updateWeapons(dt) {
+  fireCooldown = Math.max(0, fireCooldown - dt);
+
+  heat = Math.max(0, heat - dt * 24);
+
+  if (overheated && heat < 28) {
+    overheated = false;
+  }
+
+  if (mouse.down || held("KeyF")) {
+    fireWeapon();
+  }
+
+  for (const mine of mines) {
+    mine.arm -= dt;
+    mine.life -= dt;
+
+    if (mine.arm <= 0 && nearestEnemy(mine.x, mine.y, 25)) {
+      detonate(mine.x, mine.y, mine.damage, 55);
+      mine.life = 0;
+    }
+  }
+
+  mines = mines.filter(m => m.life > 0);
+
+  for (const bullet of bullets) {
+    if (bullet.dead) continue;
+
+    if (bullet.kind === "guided") {
+      const target = nearestEnemy(bullet.x, bullet.y, 180);
+
+      if (target) {
+        const angle = Math.atan2(
+          target.y - bullet.y,
+          target.x - bullet.x
+        );
+
+        const blend = Math.min(1, dt * 7);
+
+        bullet.vx +=
+          (Math.cos(angle) * 185 - bullet.vx) * blend;
+
+        bullet.vy +=
+          (Math.sin(angle) * 185 - bullet.vy) * blend;
+      }
+    }
+
+    const speed = Math.hypot(bullet.vx, bullet.vy);
+
+    const steps = Math.max(1, Math.ceil(speed * dt / 3));
+
+    for (let i = 0; i < steps && !bullet.dead; i++) {
+      const nx = bullet.x + bullet.vx * dt / steps;
+      const ny = bullet.y + bullet.vy * dt / steps;
+
+      bullet.remaining -= Math.max(35, speed) * dt / steps;
+
+      if (blocked(nx, ny, 1)) {
+        if (bullet.bounce > 0) {
+          if (blocked(nx, bullet.y, 1)) {
+            bullet.vx = -bullet.vx;
+          } else {
+            bullet.vy = -bullet.vy;
+          }
+
+          bullet.bounce--;
+
+          burst(bullet.x, bullet.y, bullet.color, 3, 22);
+
+          continue;
+        }
+
+        bullet.dead = true;
+
+        if (bullet.kind === "rocket") {
+          detonate(bullet.x, bullet.y, bullet.damage, 55);
+        } else {
+          burst(bullet.x, bullet.y, bullet.color, 2, 15);
+        }
+
+        break;
+      }
+
+      bullet.x = nx;
+      bullet.y = ny;
+
+      if (bullet.enemy) {
+        const actor = currentActor();
+        const radius = player.car ? player.car.radius : 5;
+
+        if (distance(bullet, actor) < radius + 2) {
+          damagePlayer(bullet.damage);
+          bullet.dead = true;
+        } else if (
+          activeMission &&
+          activeMission.beacon &&
+          distance(bullet, activeMission.beacon) < 12
+        ) {
+          activeMission.beacon.hp -= bullet.damage * .6;
+          bullet.dead = true;
+        }
+      } else {
+        for (const enemy of enemies) {
+          if (enemy.dead || bullet.hit.has(enemy)) continue;
+
+          const hitRadius =
+            enemy.radius + (bullet.kind === "flame" ? 5 : 2);
+
+          if (distance(bullet, enemy) <= hitRadius) {
+            bullet.hit.add(enemy);
+
+            if (bullet.kind === "rocket") {
+              detonate(bullet.x, bullet.y, bullet.damage, 55);
+            } else {
+              damageEnemy(enemy, bullet.damage);
+              burst(bullet.x, bullet.y, bullet.color, 4, 25);
+            }
+
+            if (bullet.kind !== "pierce") {
+              bullet.dead = true;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!bullet.dead && bullet.remaining <= 0) {
+        if (bullet.kind === "rocket") {
+          detonate(bullet.x, bullet.y, bullet.damage, 55);
+        }
+
+        bullet.dead = true;
+      }
+    }
+  }
+
+  bullets = bullets.filter(b => !b.dead).slice(-350);
+}
+
+// ============================================================
+// 14. MISSION STATE MACHINE
+// ============================================================
+
+function createMissionState(id) {
+  const def = MISSIONS[id];
+
+  return {
+    id,
+    def,
+    remaining: def.time,
+    elapsed: 0,
+    index: 0,
+    kills: 0,
+    collected: new Set(),
+    originalCar: null,
+    courier: null,
+    beacon: null
+  };
+}
+
+function startMission(id) {
+  const def = MISSIONS[id];
+
+  if (!def) return;
+
+  resetWorld(def.start);
+
+  activeMission = createMissionState(id);
+
+  if (def.vehicle !== null) {
+    const assigned = createCar(def.vehicle, def.start);
+
+    if (def.points && def.points.length) {
+      const first = def.points[0];
+
+      assigned.angle = Math.atan2(
+        first.y - def.start.y,
+        first.x - def.start.x
+      );
+    }
+
+    cars.push(assigned);
+    enterCar(assigned);
+
+    activeMission.originalCar = assigned;
+  }
+
+  if (def.type === "pursuit") {
+    const target = makeEnemy(
+      def.start.x + 105,
+      def.start.y,
+      "courier"
+    );
+
+    enemies.push(target);
+
+    activeMission.courier = target;
+  }
+
+  if (def.type === "defend") {
+    activeMission.beacon = {
+      x: def.start.x + 25,
+      y: def.start.y,
+      hp: 180,
+      maxHp: 180
+    };
+  }
+
+  mode = "play";
+
+  updateCamera();
+  droneTimer = .8;
+
+  notify(def.instruction, 3.8);
+
+  sound(330, 740, .18, "triangle");
+}
+
+function missionOutcome(m) {
+  const type = m.def.type;
+
+  if (type === "defend" && m.beacon.hp <= 0) {
+    return {
+      success: false,
+      reason: "The power beacon was destroyed."
+    };
+  }
+
+  if (
+    type === "fragile" &&
+    m.originalCar.hp <
+      VEHICLES[m.originalCar.id].durability * .6
+  ) {
+    return {
+      success: false,
+      reason: "The cargo was damaged."
+    };
+  }
+
+  if (type === "hunt" && m.kills >= m.def.target) {
+    return { success: true, reason: "All drones disabled." };
+  }
+
+  if (type === "pursuit" && m.courier.dead) {
+    return { success: true, reason: "Courier intercepted." };
+  }
+
+  if (
+    ["delivery", "race", "escape", "fragile"].includes(type) &&
+    m.index >= m.def.points.length
+  ) {
+    return { success: true, reason: "Route completed." };
+  }
+
+  if (
+    ["collect", "foot"].includes(type) &&
+    m.collected.size >= m.def.points.length
+  ) {
+    return { success: true, reason: "All items recovered." };
+  }
+
+  if (m.remaining <= 0) {
+    if (type === "survive" || type === "defend") {
+      return { success: true, reason: "The district is secure." };
+    }
+
+    return { success: false, reason: "Time expired." };
+  }
+
+  return null;
+}
+
+function advanceObjectives(m, actor, occupiedCar) {
+  const type = m.def.type;
+
+  if (["collect", "foot"].includes(type)) {
+    if (type === "foot" && occupiedCar) return;
+
+    m.def.points.forEach((p, index) => {
+      if (!m.collected.has(index) && distance(actor, p) < 15) {
+        m.collected.add(index);
+      }
+    });
+
+    return;
+  }
+
+  if (
+    ["race", "delivery", "fragile", "escape"].includes(type)
+  ) {
+    if (type !== "escape" && occupiedCar !== m.originalCar) {
+      return;
+    }
+
+    const destination = m.def.points[m.index];
+
+    if (destination && distance(actor, destination) < 24) {
+      m.index++;
+    }
+  }
+}
+
+function updateMission(dt) {
+  const m = activeMission;
+  if (!m) return;
+
+  m.elapsed += dt;
+  m.remaining -= dt;
+
+  const oldIndex = m.index;
+  const oldCollected = m.collected.size;
+
+  advanceObjectives(m, currentActor(), player.car);
+
+  if (
+    oldIndex !== m.index ||
+    oldCollected !== m.collected.size
+  ) {
+    sound(600, 990, .13, "triangle");
+
+    pulse(player.x, player.y, 25, "#6bf6c4");
+  }
+
+  const result = missionOutcome(m);
+
+  if (result) {
+    finishMission(result.success, result.reason);
+  }
+}
+
+function finishMission(success, message) {
+  if (!activeMission) return;
+
+  const m = activeMission;
+
+  const reward = success ? m.def.reward : 0;
+
+  if (success) {
+    progress.cash += reward;
+
+    if (!progress.completed.includes(m.id)) {
+      progress.completed.push(m.id);
+    }
+
+    const oldTime = progress.bestTimes[m.id];
+
+    if (oldTime === undefined || m.elapsed < oldTime) {
+      progress.bestTimes[m.id] = m.elapsed;
+    }
+
+    saveProgress();
+    successSound();
+  } else {
+    sound(300, 65, .5, "triangle");
+  }
+
+  missionResult = {
+    success,
+    title: success ? "CONTRACT COMPLETE" : "CONTRACT FAILED",
+    message,
+    missionId: m.id,
+    reward,
+    elapsed: m.elapsed
+  };
+
+  activeMission = null;
+  mode = "result";
+
+  clearInput();
+}
+
+function missionTargets() {
+  const m = activeMission;
+  if (!m) return [];
+
+  const type = m.def.type;
+
+  if (type === "pursuit") {
+    return m.courier && !m.courier.dead ? [m.courier] : [];
+  }
+
+  if (type === "defend") return [m.beacon];
+
+  if (type === "hunt") return enemies.filter(e => !e.dead);
+
+  if (type === "collect" || type === "foot") {
+    return m.def.points.filter((p, i) => !m.collected.has(i));
+  }
+
+  if (m.def.points && m.def.points[m.index]) {
+    return [m.def.points[m.index]];
+  }
+
+  return [];
+}
+
+function objectiveText() {
+  const m = activeMission;
+  if (!m) return "";
+
+  const type = m.def.type;
+
+  if (type === "hunt") {
+    return "DRONES " + m.kills + "/" + m.def.target;
+  }
+
+  if (type === "collect" || type === "foot") {
+    return "ITEMS " + m.collected.size + "/" + m.def.points.length;
+  }
+
+  if (type === "defend") {
+    return "BEACON " + Math.max(
+      0,
+      Math.ceil(m.beacon.hp / m.beacon.maxHp * 100)
+    ) + "%";
+  }
+
+  if (type === "pursuit") {
+    return "TARGET " + Math.max(
+      0,
+      Math.ceil(m.courier.hp / m.courier.maxHp * 100)
+    ) + "%";
+  }
+
+  if (type === "survive") return "STAY ALIVE";
+
+  if (type === "fragile") return "KEEP ARMOR ABOVE 60%";
+
+  if (m.def.points) {
+    return "GATES " + m.index + "/" + m.def.points.length;
+  }
+
+  return "";
+}
+
+// ============================================================
+// 15. PICKUPS, REPAIRS, AND WORLD UPDATE
+// ============================================================
+
+const repairStations = [
+  node(0,0), node(6,0), node(3,3),
+  node(0,6), node(6,6)
+];
+
+function updatePickups(dt) {
+  const actor = currentActor();
+
+  if (!player.car) {
+    for (let i = 0; i < secrets.length; i++) {
+      if (progress.secrets.includes(i)) continue;
+
+      if (distance(actor, secrets[i]) < 12) {
+        progress.secrets.push(i);
+        progress.cash += 125;
+
+        player.hp = Math.min(100, player.hp + 25);
+
+        notify(
+          "SECRET CACHE " + progress.secrets.length +
+          "/" + secrets.length + " // +125"
+        );
+
+        successSound();
+        saveProgress();
+
+        burst(actor.x, actor.y, "#ffe77a", 20, 80);
+      }
+    }
+  }
+
+  if (activeMission) return;
+
+  const station = repairStations.find(p => distance(actor, p) < 22);
+
+  if (station && held("KeyR")) {
+    player.hp = Math.min(100, player.hp + dt * 42);
+
+    if (player.car) {
+      player.car.hp = Math.min(
+        VEHICLES[player.car.id].durability,
+        player.car.hp + dt * 90
+      );
+    }
+
+    player.repair = .2;
+
+    if (Math.random() < dt * 12) {
+      burst(actor.x, actor.y, "#72ffc9", 1, 30);
+    }
+  }
+
+  player.repair = Math.max(0, player.repair - dt);
+}
+
+function update(dt) {
+  animationTime += dt;
+
+  if (mode !== "play") return;
+
+  worldTime += dt;
+
+  toastTime = Math.max(0, toastTime - dt);
+
+  player.invulnerable = Math.max(0, player.invulnerable - dt);
+
+  if (player.car) {
+    moveCar(dt);
+  } else {
+    moveWalker(dt);
+  }
+
+  if (mode !== "play") return;
+
+  updateCamera();
+  updateWeapons(dt);
+
+  if (mode !== "play") return;
+
+  updateEnemies(dt);
+
+  if (mode !== "play") return;
+
+  updateMission(dt);
+
+  if (mode !== "play") return;
+
+  updatePickups(dt);
+  updateEffects(dt);
+}
+
+// ============================================================
+// 16. CITY PIXEL ART
+// ============================================================
+
+function visible(x, y, w = 1, h = 1) {
+  return !(
+    x + w < camera.x - WIDTH / 2 - 20 ||
+    x > camera.x + WIDTH / 2 + 20 ||
+    y + h < camera.y - HEIGHT / 2 - 20 ||
+    y > camera.y + HEIGHT / 2 + 20
+  );
+}
+
+function drawBuilding(b) {
+  const {x, y, w, h, district: d, seed} = b;
+
+  rect(x + 4, y + 6, w, h, "#101d2b88");
+
+  rect(x, y, w, h, "#202e3d");
+  rect(x + 2, y + 2, w - 4, h - 5, d.wall);
+
+  rect(x + 2, y + 2, w - 4, h - 13, d.roof);
+
+  rect(x + 3, y + 3, w - 6, 2, d.accent);
+  rect(x + 4, y + 6, w - 8, 1, "#ffffff24");
+
+  for (let i = 0; i < 9; i++) {
+    const wx = x + 6 + i * 13;
+
+    const bright = (i + seed) % 4 !== 0;
+
+    rect(wx, y + h - 10, 8, 5, "#172a37");
+    rect(
+      wx + 1, y + h - 9, 6, 3,
+      bright ? d.accent : "#36516a"
+    );
+
+    rect(wx + 4, y + h - 9, 1, 3, "#233d4d");
+  }
+
+  // Rooftop cooling units.
+  const unitX = x + 10 + seed % 4 * 13;
+
+  rect(unitX + 2, y + 14, 19, 14, "#00000038");
+  rect(unitX, y + 12, 19, 14, "#a5aab0");
+  rect(unitX + 2, y + 14, 15, 10, "#465867");
+
+  for (let i = 0; i < 4; i++) {
+    rect(unitX + 3, y + 15 + i * 2, 13, 1, "#80929d");
+  }
+
+  if (seed % 3 === 0) {
+    rect(x + 77, y + 12, 34, 21, "#334861");
+    rect(x + 79, y + 14, 30, 17, "#4b7595");
+
+    for (let i = 0; i < 4; i++) {
+      rect(x + 81 + i * 7, y + 14, 1, 17, "#83a5b6");
+    }
+
+    rect(x + 79, y + 22, 30, 1, "#83a5b6");
+  } else {
+    rect(x + 88, y + 15, 18, 15, "#283f4c");
+    rect(x + 89, y + 14, 16, 13, d.wall);
+    rect(x + 91, y + 16, 12, 2, d.accent);
+    rect(x + 94, y + 12, 5, 3, "#b6bbad");
+  }
+
+  if (seed % 4 === 1) {
+    rect(x + 40, y + 30, 39, 10, "#182739");
+    text(
+      ["BAY", "NITE", "LAB", "CO-OP"][seed % 4],
+      x + 59, y + 31, d.accent, 7, "center"
+    );
+  }
+
+  // Rooftop markings.
+  if (d.name === "TIDEWORKS") {
+    rect(x + 42, y + 10, 30, 3, "#74cee1");
+    rect(x + 42, y + 16, 22, 3, "#74cee1");
+  }
+
+  if (d.name === "MOSS GARDENS") {
+    for (let i = 0; i < 5; i++) {
+      rect(x + 65 + i * 5, y + 8, 4, 5, "#81ba6d");
+      rect(x + 66 + i * 5, y + 8, 3, 2, "#b0e786");
+    }
+  }
+}
+
+function drawTree(x, y) {
+  rect(x - 5, y + 3, 12, 4, "#112b2f70");
+  rect(x - 1, y, 3, 6, "#815c4c");
+
+  rect(x - 5, y - 6, 11, 8, "#315c51");
+  rect(x - 3, y - 9, 7, 14, "#3c7a5d");
+
+  rect(x - 4, y - 6, 7, 5, "#5d9e64");
+  rect(x - 3, y - 8, 5, 3, "#94c973");
+}
+
+function drawCity() {
+  rect(0, 0, WORLD, WORLD, "#364752");
+
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      const p = node(c, r);
+
+      if (!visible(p.x, p.y, GRID, GRID)) continue;
+
+      const d = districtAt(p.x + 108, p.y + 108);
+
+      rect(p.x, p.y, GRID, GRID, d.floor);
+
+      rect(p.x + 34, p.y + 34, 148, 148, "#67757b");
+      rect(p.x + 36, p.y + 36, 144, 144, d.floor);
+
+      // Pavement seams and district-specific decoration.
+      for (let i = 0; i < 7; i++) {
+        rect(p.x + 39 + i * 20, p.y + 35, 1, 8, "#243441");
+        rect(p.x + 39 + i * 20, p.y + 172, 1, 8, "#243441");
+      }
+
+      rect(p.x + 46, p.y + 103, 124, 1, "#ffffff13");
+      rect(p.x + 46, p.y + 113, 124, 1, "#00000020");
+
+      if (d.name === "MOSS GARDENS") {
+        drawTree(p.x + 40, p.y + 67);
+        drawTree(p.x + 177, p.y + 152);
+      }
+
+      if (d.name === "EMBER ROW") {
+        for (let i = 0; i < 5; i++) {
+          rect(p.x + 50 + i * 22, p.y + 176, 12, 2, "#e8ad6a");
+        }
+      }
+    }
+  }
+
+  // Roads.
+  for (let i = 0; i < 7; i++) {
+    const p = ORIGIN + i * GRID;
+
+    rect(20, p - 34, WORLD - 40, 68, "#66717a");
+    rect(20, p - 31, WORLD - 40, 62, "#2d3948");
+
+    rect(p - 34, 20, 68, WORLD - 40, "#66717a");
+    rect(p - 31, 20, 62, WORLD - 40, "#2d3948");
+  }
+
+  // Lane markings and intersections.
+  for (let i = 0; i < 7; i++) {
+    const p = ORIGIN + i * GRID;
+
+    for (let j = 0; j < 6; j++) {
+      const start = ORIGIN + j * GRID;
+
+      for (let k = 0; k < 6; k++) {
+        const q = start + 46 + k * 22;
+
+        if (visible(q, p, 12, 2)) {
+          rect(q, p - 1, 12, 2, "#a9976b");
+        }
+
+        if (visible(p, q, 2, 12)) {
+          rect(p - 1, q, 2, 12, "#a9976b");
+        }
+      }
+    }
+
+    for (let j = 0; j < 7; j++) {
+      const q = ORIGIN + j * GRID;
+
+      if (!visible(p - 36, q - 36, 72, 72)) continue;
+
+      rect(p - 34, q - 34, 68, 68, "#2d3948");
+
+      for (let k = -3; k <= 3; k++) {
+        rect(p + k * 6, q - 31, 3, 7, "#77838a");
+        rect(p + k * 6, q + 24, 3, 7, "#77838a");
+
+        rect(p - 31, q + k * 6, 7, 3, "#77838a");
+        rect(p + 24, q + k * 6, 7, 3, "#77838a");
+      }
+
+      // Pixel street lights.
+      rect(p + 35, q + 35, 3, 7, "#1c2a36");
+
+      rect(
+        p + 35, q + 34, 3, 3,
+        Math.floor(worldTime / 5 + i + j) % 2
+          ? "#72e8a7"
+          : "#e97867"
+      );
+    }
+  }
+
+  for (const b of buildings) {
+    if (visible(b.x, b.y, b.w, b.h)) drawBuilding(b);
+  }
+
+  // Water forms the outer city boundary.
+  const water = "#1b5269";
+
+  rect(0, 0, WORLD, 20, water);
+  rect(0, WORLD - 20, WORLD, 20, water);
+  rect(0, 0, 20, WORLD, water);
+  rect(WORLD - 20, 0, 20, WORLD, water);
+
+  for (let i = 0; i < WORLD; i += 28) {
+    const wave = Math.round(Math.sin(animationTime * 2 + i) * 3);
+
+    rect(i, 8 + wave, 12, 2, "#4b8a9c");
+    rect(i, WORLD - 12 + wave, 12, 2, "#4b8a9c");
+    rect(8 + wave, i, 2, 12, "#4b8a9c");
+    rect(WORLD - 12 + wave, i, 2, 12, "#4b8a9c");
+  }
+
+  if (!activeMission) {
+    for (const p of repairStations) {
+      if (!visible(p.x - 16, p.y - 16, 32, 32)) continue;
+
+      ring(p.x, p.y, 17, "#5ac7a2");
+      rect(p.x - 2, p.y - 8, 5, 17, "#60d6ad");
+      rect(p.x - 8, p.y - 2, 17, 5, "#60d6ad");
+    }
+  }
+}
+
+// ============================================================
+// 17. VEHICLE, CHARACTER, AND ENEMY PIXEL ART
+// ============================================================
+
+function drawCarSprite(spec, x, y, angle, damaged = false) {
+  ctx.save();
+
+  ctx.translate(Math.round(x), Math.round(y));
+
+  // Quantized rotation reinforces the pixel-art look.
+  const rotation = Math.round(angle / TAU * 32) / 32 * TAU;
+
+  ctx.rotate(rotation);
+
+  const body = spec.body;
+  const color = spec.color;
+
+  const length =
+    body === "truck" ? 28 :
+    body === "van" || body === "armor" ? 25 :
+    body === "pickup" ? 24 :
+    body === "compact" ? 18 :
+    body === "bike" ? 16 : 22;
+
+  const w =
+    body === "bike" ? 6 :
+    body === "armor" || body === "truck" ? 14 : 12;
+
+  const left = -Math.floor(length / 2);
+  const top = -Math.floor(w / 2);
+
+  rect(left + 2, top + 3, length, w, "#0b172588");
+
+  if (body === "bike") {
+    rect(-8, -2, 5, 4, "#111b25");
+    rect(4, -2, 5, 4, "#111b25");
+
+    rect(-5, -2, 10, 5, color);
+    rect(-2, -3, 5, 6, "#243949");
+
+    rect(3, -5, 2, 10, "#7b8c98");
+    rect(5, -2, 2, 4, "#fff7bc");
+
+    rect(-2, -2, 4, 4, "#e2bb7f");
+
+    ctx.restore();
+    return;
+  }
+
+  // Wheels.
+  for (const wx of [left + 3, left + length - 8]) {
+    rect(wx, top - 1, 6, 4, "#101821");
+    rect(wx, top + w - 3, 6, 4, "#101821");
+
+    rect(wx + 1, top - 1, 3, 1, "#8594a2");
+    rect(wx + 1, top + w, 3, 1, "#8594a2");
+  }
+
+  rect(left, top + 1, length, w - 2, "#162332");
+  rect(left + 1, top, length - 2, w, "#162332");
+
+  rect(left + 1, top + 1, length - 2, w - 2, color);
+
+  rect(left + 2, top + 1, length - 4, 1, "#ffffff58");
+  rect(left + 2, top + w - 3, length - 4, 2, "#00000032");
+
+  // Tail lights.
+  rect(left, top + 2, 2, 3, "#e55250");
+  rect(left, top + w - 5, 2, 3, "#e55250");
+
+  // Headlights.
+  rect(left + length - 2, top + 2, 2, 3, "#fff3af");
+  rect(left + length - 2, top + w - 5, 2, 3, "#fff3af");
+
+  if (body === "truck") {
+    rect(left + 2, top + 1, 16, w - 2, "#64717b");
+    rect(left + 3, top + 2, 14, w - 4, "#91969b");
+
+    for (let i = 0; i < 4; i++) {
+      rect(left + 4 + i * 3, top + 2, 1, w - 4, "#657480");
+    }
+
+    rect(5, top + 2, 3, w - 4, "#24405a");
+  } else if (body === "pickup") {
+    rect(left + 2, top + 2, 9, w - 4, "#314557");
+    rect(left + 3, top + 3, 7, w - 6, "#50606a");
+
+    rect(2, top + 2, 3, w - 4, "#27435c");
+    rect(-1, top + 2, 3, w - 4, color);
+  } else if (body === "van") {
+    rect(left + 3, top + 2, 12, w - 4, "#ffffff19");
+    rect(5, top + 2, 3, w - 4, "#294559");
+
+    rect(-7, top + 3, 1, w - 6, "#536170");
+  } else if (body === "armor") {
+    rect(-8, top + 2, 14, w - 4, "#43576a");
+    rect(-6, top + 3, 10, w - 6, color);
+
+    rect(6, top + 2, 2, w - 4, "#203447");
+
+    rect(-4, -3, 7, 6, "#344d55");
+    rect(-3, -2, 5, 4, "#718789");
+
+    rect(2, -1, 6, 2, "#92a79a");
+  } else {
+    const rear = body === "compact" ? -5 : -7;
+
+    rect(rear, top + 2, 12, w - 4, "#233c53");
+    rect(rear + 3, top + 2, 6, w - 4, color);
+
+    rect(3, top + 2, 2, w - 4, "#7da5b6");
+
+    if (body === "sport" || body === "drift") {
+      rect(left + 1, top - 1, 2, w + 2, "#242f40");
+      rect(6, -1, 4, 2, "#f4e9d3");
+    }
+
+    if (body === "suv") {
+      rect(-6, top + 1, 11, 1, "#283c49");
+      rect(-6, top + w - 2, 11, 1, "#283c49");
+
+      rect(left, -3, 3, 6, "#1e2b35");
+    }
+  }
+
+  if (damaged) {
+    rect(1, 0, 3, 2, "#5a3c37");
+    rect(3, 2, 4, 1, "#533932");
+  }
+
+  ctx.restore();
+}
+
+function drawOperator() {
+  const p = player;
+
+  if (p.car) return;
+
+  if (
+    p.invulnerable > 0 &&
+    Math.floor(animationTime * 14) % 2
+  ) return;
+
+  const x = Math.round(p.x);
+  const y = Math.round(p.y);
+
+  const walk = Math.round(Math.sin(p.walk) * 2);
+
+  rect(x - 4, y + 4, 10, 3, "#13243388");
+
+  rect(x - 3, y + 2 + walk, 3, 4, "#202c40");
+  rect(x + 1, y + 2 - walk, 3, 4, "#202c40");
+
+  rect(x - 4, y - 3, 9, 8, "#203e46");
+  rect(x - 3, y - 3, 7, 6, "#37b6a1");
+
+  rect(x - 4, y - 1, 2, 4, "#e8a56d");
+  rect(x + 3, y - 1, 2, 4, "#e8a56d");
+
+  rect(x - 3, y - 8, 7, 6, "#583e43");
+  rect(x - 2, y - 7, 6, 5, "#efb477");
+
+  rect(x - 3, y - 9, 7, 3, "#df694f");
+  rect(x - 2, y - 10, 5, 2, "#f28d5d");
+
+  rect(x + 2, y - 5, 1, 1, "#1d2c38");
+
+  const angle = p.angle;
+
+  line(
+    x, y,
+    x + Math.cos(angle) * 9,
+    y + Math.sin(angle) * 9,
+    "#1a2734", 3
+  );
+
+  line(
+    x, y,
+    x + Math.cos(angle) * 8,
+    y + Math.sin(angle) * 8,
+    "#acb9bd", 1
+  );
+}
+
+function drawDrone(enemy) {
+  const x = Math.round(enemy.x);
+  const y = Math.round(
+    enemy.y + Math.sin(animationTime * 5 + enemy.phase) * 1.7
+  );
+
+  const heavy = enemy.kind === "heavy";
+  const courier = enemy.kind === "courier";
+
+  const color =
+    enemy.hit > 0 ? "#ffffff" :
+    enemy.stun > 0 ? "#66c6ff" :
+    courier ? "#ffd166" :
+    heavy ? "#e36f9f" : "#ed665e";
+
+  const size = heavy || courier ? 9 : 7;
+
+  rect(x - size, y + 5, size * 2, 4, "#17233366");
+
+  rect(x - size, y - 2, size * 2 + 1, 5, "#1b2937");
+
+  for (const s of [-1,1]) {
+    const dx = x + s * size;
+
+    rect(dx - 2, y - 4, 5, 9, "#344557");
+
+    const spinning = Math.floor(animationTime * 22) % 2;
+
+    if (spinning) {
+      rect(dx - 4, y - 3, 9, 2, "#afc5c8");
+      rect(dx - 4, y + 2, 9, 2, "#afc5c8");
+    } else {
+      rect(dx - 1, y - 5, 2, 11, "#afc5c8");
+    }
+  }
+
+  rect(x - 5, y - 5, 11, 10, "#1b2834");
+  rect(x - 4, y - 4, 9, 8, color);
+
+  rect(x - 3, y - 2, 7, 4, "#263645");
+  rect(x - 1, y - 1, 3, 2, "#fff0b1");
+
+  if (courier) {
+    rect(x - 6, y + 3, 13, 5, "#aa713b");
+    rect(x - 5, y + 4, 11, 2, "#f6bc61");
+  }
+
+  if (enemy.hp < enemy.maxHp) {
+    bar(x - 10, y - 13, 20, enemy.hp, enemy.maxHp, color);
+  }
+
+  if (enemy.stun > 0) {
+    text("Z", x + 6, y - 15, "#8fe3ff", 8);
+  }
+}
+
+// ============================================================
+// 18. WORLD INDICATORS AND OBJECTIVE MARKERS
+// ============================================================
+
+function drawPickups() {
+  for (let i = 0; i < secrets.length; i++) {
+    if (progress.secrets.includes(i)) continue;
+
+    const p = secrets[i];
+
+    if (!visible(p.x - 10, p.y - 10, 20, 20)) continue;
+
+    const bob = Math.round(
+      Math.sin(animationTime * 3 + i) * 2
+    );
+
+    rect(p.x - 5, p.y - 4 + bob, 11, 9, "#674f37");
+    rect(p.x - 4, p.y - 3 + bob, 9, 7, "#d4984a");
+
+    rect(p.x - 4, p.y - 3 + bob, 9, 2, "#ffe17d");
+    rect(p.x - 1, p.y - 2 + bob, 3, 5, "#fff1be");
+  }
+
+  for (const mine of mines) {
+    rect(mine.x - 4, mine.y - 3, 9, 7, "#202833");
+
+    rect(
+      mine.x - 2, mine.y - 2, 5, 4,
+      Math.floor(animationTime * 7) % 2
+        ? "#fb7657"
+        : "#ffd568"
+    );
+  }
+
+  if (!activeMission) return;
+
+  const type = activeMission.def.type;
+
+  for (const point of missionTargets()) {
+    const radius = 14 + Math.sin(animationTime * 4) * 2;
+
+    if (type === "collect" || type === "foot") {
+      ring(point.x, point.y, 10, "#ffdc75");
+
+      rect(point.x - 4, point.y - 5, 9, 11, "#d98d3c");
+      rect(point.x - 3, point.y - 4, 7, 8, "#ffdb75");
+      rect(point.x - 1, point.y - 6, 3, 2, "#ffeeab");
+    } else if (type === "defend") {
+      ring(point.x, point.y, 20, "#65f4c0");
+
+      rect(point.x - 7, point.y - 7, 15, 15, "#2a6c70");
+      rect(point.x - 5, point.y - 5, 11, 11, "#6ed9b7");
+      rect(point.x - 2, point.y - 2, 5, 5, "#d7f8b1");
+    } else if (type === "hunt" || type === "pursuit") {
+      ring(point.x, point.y, radius, "#ff8468");
+    } else {
+      ring(point.x, point.y, radius + 6, "#ffcf69", 2);
+      ring(point.x, point.y, radius + 1, "#fff0ab");
+
+      text(
+        activeMission.index + 1,
+        point.x, point.y - 5, "#fff6c9", 10, "center"
+      );
+    }
+  }
+}
+
+function drawWorldEffects() {
+  for (const b of bullets) {
+    if (b.kind === "flame") {
+      circle(b.x, b.y, 3, "#ff784e");
+      circle(b.x, b.y, 1.5, "#ffe477");
+    } else {
+      line(
+        b.x, b.y,
+        b.x - b.vx * .017,
+        b.y - b.vy * .017,
+        b.color, b.kind === "rocket" ? 3 : 2
+      );
+    }
+  }
+
+  for (const p of particles) {
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+    rect(p.x, p.y, p.size, p.size, p.color);
+  }
+
+  for (const e of effects) {
+    ctx.globalAlpha = clamp(e.life / e.max, 0, 1);
+
+    ring(
+      e.x, e.y,
+      Math.max(1, e.radius * (1 - e.life / e.max)),
+      e.color, 2
+    );
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+function drawNavigation() {
+  if (!activeMission) return;
+
+  const targets = missionTargets();
+
+  if (!targets.length) return;
+
+  const actor = currentActor();
+
+  let nearest = targets[0];
+
+  for (const target of targets) {
+    if (distance(actor, target) < distance(actor, nearest)) {
+      nearest = target;
+    }
+  }
+
+  const tx = nearest.x - camera.x + WIDTH / 2;
+  const ty = nearest.y - camera.y + HEIGHT / 2;
+
+  if (tx > 18 && tx < WIDTH - 18 &&
+      ty > 40 && ty < HEIGHT - 38) {
+    return;
+  }
+
+  const dx = tx - WIDTH / 2;
+  const dy = ty - HEIGHT / 2;
+  const angle = Math.atan2(dy, dx);
+
+  const scale = Math.min(
+    (WIDTH / 2 - 25) / Math.max(.001, Math.abs(dx)),
+    (HEIGHT / 2 - 52) / Math.max(.001, Math.abs(dy))
+  );
+
+  const x = WIDTH / 2 + dx * scale;
+  const y = HEIGHT / 2 + dy * scale;
+
+  ctx.save();
+
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+
+  ctx.fillStyle = "#ffdb73";
+
+  ctx.beginPath();
+  ctx.moveTo(8, 0);
+  ctx.lineTo(-5, -5);
+  ctx.lineTo(-2, 0);
+  ctx.lineTo(-5, 5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+
+  text(
+    Math.round(distance(actor, nearest) / 4) + "m",
+    x, y + 8, "#ffdf89", 7, "center"
+  );
+}
+
+function drawWorld() {
+  ctx.save();
+
+  const shakeX = mode === "play"
+    ? random(-cameraShake, cameraShake) : 0;
+
+  const shakeY = mode === "play"
+    ? random(-cameraShake, cameraShake) : 0;
+
+  ctx.translate(
+    Math.round(WIDTH / 2 - camera.x + shakeX),
+    Math.round(HEIGHT / 2 - camera.y + shakeY)
+  );
+
+  drawCity();
+  drawPickups();
+
+  for (const car of cars) {
+    if (car.hp <= 0) continue;
+    if (!visible(car.x - 18, car.y - 18, 36, 36)) continue;
+
+    const spec = VEHICLES[car.id];
+
+    drawCarSprite(
+      spec, car.x, car.y, car.angle,
+      car.hp < spec.durability * .45
+    );
+
+    if (car.hp < spec.durability * .25) {
+      rect(
+        car.x + Math.sin(animationTime * 4) * 3,
+        car.y - 10 - (animationTime * 9 % 8),
+        3, 3, "#819395"
+      );
+    }
+  }
+
+  drawOperator();
+
+  for (const enemy of enemies) {
+    if (!enemy.dead) drawDrone(enemy);
+  }
+
+  drawWorldEffects();
+
+  ctx.restore();
+
+  if (hitFlash > 0) {
+    rect(0, 0, WIDTH, HEIGHT, "#ff3b4329");
+  }
+}
+
+// ============================================================
+// 19. RADAR AND GAME HUD
+// ============================================================
+
+function drawRadar() {
+  const x = WIDTH - 78;
+  const y = 8;
+  const size = 70;
+  const inner = size - 8;
+
+  const scale = inner / WORLD;
+
+  rect(x, y, size, size, "#0d1925ed");
+  outline(x, y, size, size, "#527988");
+
+  const rx = worldX => x + 4 + worldX * scale;
+  const ry = worldY => y + 4 + worldY * scale;
+
+  for (let i = 0; i < 7; i++) {
+    const p = ORIGIN + i * GRID;
+
+    rect(rx(p), y + 4, 2, inner, "#354d5c");
+    rect(x + 4, ry(p), inner, 2, "#354d5c");
+  }
+
+  if (!activeMission) {
+    for (const p of repairStations) {
+      rect(rx(p.x) - 1, ry(p.y) - 1, 3, 3, "#61bc9e");
+    }
+  }
+
+  for (const enemy of enemies) {
+    rect(rx(enemy.x) - 1, ry(enemy.y) - 1, 3, 3, "#fc6e6e");
+  }
+
+  for (const p of missionTargets()) {
+    rect(rx(p.x) - 2, ry(p.y) - 2, 5, 5, "#40516a");
+    rect(rx(p.x) - 1, ry(p.y) - 1, 3, 3, "#ffe474");
+  }
+
+  const actor = currentActor();
+
+  rect(rx(actor.x) - 2, ry(actor.y) - 2, 5, 5, "#101e29");
+  rect(rx(actor.x) - 1, ry(actor.y) - 1, 3, 3, "#69f6c0");
+}
+
+function drawHUD() {
+  const actor = currentActor();
+  const district = districtAt(actor.x, actor.y);
+
+  rect(7, 8, 126, 43, "#0c1827e8");
+  outline(7, 8, 126, 43, "#425d70");
+
+  text("HP", 13, 14, "#f68d83", 8);
+  bar(33, 15, 72, player.hp, 100, "#ed756e");
+
+  text(
+    Math.ceil(player.hp),
+    127, 13, "#f5d3c0", 8, "right"
+  );
+
+  if (player.car) {
+    const spec = VEHICLES[player.car.id];
+
+    text("CAR", 13, 25, "#72efd2", 8);
+
+    bar(
+      33, 26, 72,
+      player.car.hp,
+      spec.durability,
+      "#5ad9bf"
+    );
+
+    text(
+      Math.ceil(player.car.hp),
+      127, 24, "#c7f0de", 8, "right"
+    );
+
+    text(
+      spec.name.toUpperCase(),
+      13, 37, "#eef3dc", 8
+    );
+
+    text(
+      Math.round(
+        Math.hypot(player.car.vx, player.car.vy) * .68
+      ) + " KM/H",
+      127, 37, "#f4cf7e", 8, "right"
+    );
+  } else {
+    text("ON FOOT", 13, 26, "#74dbbf", 8);
+    text("SHIFT: SPRINT", 13, 37, "#afbfcd", 8);
+  }
+
+  rect(7, 55, 126, 15, "#0c1827dd");
+
+  text(
+    "$" + progress.cash,
+    13, 59, "#ffdc7f", 8
+  );
+
+  text(
+    progress.completed.length + "/10 JOBS",
+    127, 59, "#9ec6c8", 8, "right"
+  );
+
+  drawRadar();
+
+  text(
+    district.name,
+    WIDTH - 9, 82, district.accent, 8, "right"
+  );
+
+  // Weapon information.
+  const weapon = WEAPONS[weaponIndex];
+
+  rect(7, HEIGHT - 38, 145, 31, "#0d1826ed");
+  outline(7, HEIGHT - 38, 145, 31, "#3b5c71");
+
+  drawWeaponIcon(weaponIndex, 13, HEIGHT - 29, 2);
+
+  text(
+    (weaponIndex + 1) % 10 + " " + weapon.name,
+    41, HEIGHT - 33, weapon.color, 9
+  );
+
+  text(
+    overheated ? "HOT!" : "HEAT",
+    41, HEIGHT - 20,
+    overheated ? "#ff8779" : "#8daac0", 7
+  );
+
+  bar(
+    65, HEIGHT - 20, 79, heat, 100,
+    overheated ? "#ff655f" : "#e6b25d"
+  );
+
+  if (activeMission) {
+    const m = activeMission;
+
+    rect(143, 8, 281, 37, "#0c1827ec");
+    outline(143, 8, 281, 37, "#7c7256");
+
+    text(
+      m.def.name.toUpperCase(),
+      150, 14, "#ffda7b", 10
+    );
+
+    text(
+      Math.ceil(Math.max(0, m.remaining)) + "s",
+      416, 13,
+      m.remaining < 10 ? "#ff786f" : "#eaf4d9",
+      12, "right"
+    );
+
+    text(objectiveText(), 150, 28, "#c9e2db", 8);
+
+    drawNavigation();
+  } else {
+    rect(148, 8, 204, 15, "#0c1827be");
+
+    text(
+      "FREE ROAM // M: JOBS  G: GARAGE",
+      250, 12, "#91cebf", 8, "center"
+    );
+  }
+
+  let prompt = "";
+
+  if (!player.car) {
+    const car = nearbyCar();
+
+    if (car) {
+      prompt = "E: ENTER " + VEHICLES[car.id].name.toUpperCase();
+    }
+  } else if (Math.hypot(actor.vx, actor.vy) < 20) {
+    prompt = "E: EXIT VEHICLE";
+  }
+
+  if (
+    !activeMission &&
+    repairStations.some(p => distance(actor, p) < 22)
+  ) {
+    prompt = player.repair > 0
+      ? "REPAIRING..."
+      : "HOLD R: REPAIR / HEAL";
+  }
+
+  if (prompt) {
+    rect(315, HEIGHT - 24, 190, 17, "#101c28dc");
+
+    text(
+      prompt,
+      WIDTH - 13, HEIGHT - 19, "#88ebc9", 8, "right"
+    );
+  }
+
+  if (toastTime > 0) {
+    const width = Math.min(470, toast.length * 5.8 + 20);
+
+    rect(
+      WIDTH / 2 - width / 2,
+      HEIGHT - 61,
+      width, 17, "#0c1929ec"
+    );
+
+    center(toast, HEIGHT - 56, "#ffdf89", 9);
+  }
+
+  if (!storageAvailable) {
+    text("SAVE UNAVAILABLE", 9, 75, "#ff8e80", 7);
+  }
+
+  // Crosshair.
+  const mx = mouse.x;
+  const my = mouse.y;
+
+  rect(mx - 6, my, 4, 1, "#f9f5cb");
+  rect(mx + 3, my, 4, 1, "#f9f5cb");
+  rect(mx, my - 6, 1, 4, "#f9f5cb");
+  rect(mx, my + 3, 1, 4, "#f9f5cb");
+
+  rect(mx, my, 1, 1, "#ff8668");
+}
+
+// ============================================================
+// 20. MAIN MENU AND OTHER INTERFACES
+// ============================================================
+
+const MENU_OPTIONS = [
+  "BEGIN FREE ROAM",
+  "CONTRACT BOARD",
+  "VEHICLE GARAGE",
+  "CONTROLS & TUTORIAL",
+  "RUN DIAGNOSTICS"
+];
+
+function drawMenu() {
+  rect(0, 0, WIDTH, HEIGHT, "#0b1727");
+
+  // Original pixel-art coastal skyline.
+  for (let y = 0; y < 210; y += 6) {
+    const t = y / 210;
+
+    const r = Math.floor(20 + t * 88);
+    const g = Math.floor(31 + t * 30);
+    const b = Math.floor(60 + t * 24);
+
+    rect(0, y, WIDTH, 6, `rgb(${r},${g},${b})`);
+  }
+
+  circle(368, 107, 53, "#ed9b68");
+
+  for (let i = 0; i < 7; i++) {
+    rect(310, 105 + i * 8, 118, 2 + Math.floor(i / 2), "#845063");
+  }
+
+  for (let layer = 0; layer < 3; layer++) {
+    const color = ["#3b3c59", "#24334c", "#17293d"][layer];
+
+    for (let i = -1; i < 23; i++) {
+      const x = i * 26 + (layer * 13) % 26;
+
+      const h = 32 + Math.abs(
+        Math.sin(i * 6.17 + layer * 8.24)
+      ) * (63 - layer * 10);
+
+      const y = 192 + layer * 11 - h;
+
+      rect(x, y, 25, h + 45, color);
+
+      if (i % 4 === 0) {
+        rect(x + 12, y - 13, 2, 14, color);
+        rect(x + 11, y - 14, 3, 2, "#fb8373");
+      }
+
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 3; col++) {
+          if ((i * 13 + row * 3 + col + layer) % 4 === 0) {
+            rect(
+              x + 4 + col * 7,
+              y + 7 + row * 10,
+              3, 4,
+              layer === 2 ? "#789795" : "#d49a71"
+            );
+          }
+        }
+      }
+    }
+  }
+
+  rect(0, 226, WIDTH, 94, "#0e1928");
+
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 47 + Math.floor(animationTime * 4)) % WIDTH;
+    const y = 228 + (i * 13) % 55;
+
+    rect(x, y, 12, 1, "#245065");
+  }
+
+  rect(0, 276, WIDTH, 44, "#172535");
+  rect(0, 277, WIDTH, 2, "#4e6e76");
+
+  for (let i = -1; i < 18; i++) {
+    rect(i * 32, 298, 17, 2, "#797861");
+  }
+
+  drawCarSprite(
+    VEHICLES[10],
+    330 + Math.sin(animationTime * .6) * 24,
+    291,
+    0
+  );
+
+  // Title.
+  text("NIGHTSHIFT", 27, 31, "#101929", 39);
+  text("NIGHTSHIFT", 24, 27, "#e7f4df", 39);
+
+  text(
+    "C O P P E R   B A Y",
+    29, 75, "#69f2c4", 14
+  );
+
+  text(
+    "A CITY OF STEEL, SALT AND SECOND CHANCES.",
+    29, 99, "#f2bf88", 8
+  );
+
+  panel(23, 125, 216, 130);
+
+  MENU_OPTIONS.forEach((option, i) => {
+    const y = 135 + i * 23;
+
+    if (i === menuIndex) {
+      rect(29, y - 3, 204, 19, "#25564f");
+      text(">", 35, y, "#7df9c9", 11);
+    }
+
+    text(
+      option, 49, y,
+      i === menuIndex ? "#e0f8d8" : "#9eb7bf",
+      10
+    );
+  });
+
+  panel(276, 188, 211, 79);
+
+  text("OPERATOR RECORD", 287, 198, "#83d7c2", 9);
+  text("CREDITS", 287, 216, "#a1b7c1", 8);
+
+  text(
+    "$" + progress.cash,
+    475, 216, "#ffda83", 9, "right"
+  );
+
+  text("CONTRACTS", 287, 231, "#a1b7c1", 8);
+  text(
+    progress.completed.length + " / 10",
+    475, 231, "#eceddb", 9, "right"
+  );
+
+  text("HIDDEN CACHES", 287, 246, "#a1b7c1", 8);
+  text(
+    progress.secrets.length + " / 12",
+    475, 246, "#eceddb", 9, "right"
+  );
+
+  text(
+    "W/S OR ARROWS: SELECT    ENTER: CONFIRM",
+    25, 307, "#90aeb6", 8
+  );
+
+  text(
+    muted ? "MUTED" : "AUDIO ON",
+    488, 307, "#73d3b0", 8, "right"
+  );
+}
+
+function drawMissionBoard() {
+  rect(0, 0, WIDTH, HEIGHT, "#07121be8");
+
+  panel(14, 12, 484, 296);
+
+  text("CONTRACT BOARD", 26, 23, "#ffda80", 17);
+
+  text(
+    progress.completed.length + "/10 COMPLETE",
+    485, 28, "#74e1bf", 9, "right"
+  );
+
+  for (let i = 0; i < MISSIONS.length; i++) {
+    const m = MISSIONS[i];
+    const y = 51 + i * 18;
+
+    if (i === selected) {
+      rect(23, y - 2, 466, 16, "#25564e");
+    }
+
+    text(
+      progress.completed.includes(i) ? "[+]" : "[ ]",
+      30, y,
+      progress.completed.includes(i) ? "#6af4bd" : "#628398",
+      9
+    );
+
+    text(
+      String(i + 1).padStart(2, "0") + " " + m.name,
+      57, y,
+      i === selected ? "#fff4ce" : "#c7dadd",
+      9
+    );
+
+    text(
+      m.type.toUpperCase(),
+      253, y, "#91acc3", 8
+    );
+
+    text(
+      m.time + "s",
+      390, y, "#d4dddb", 9, "right"
+    );
+
+    text(
+      "$" + m.reward,
+      480, y, "#ffd47a", 9, "right"
+    );
+  }
+
+  const m = MISSIONS[selected];
+
+  rect(23, 232, 466, 45, "#182e3c");
+
+  text(m.description, 31, 239, "#eef2da", 9);
+  text(m.instruction, 31, 253, "#7ee4c2", 8);
+
+  const best = progress.bestTimes[selected];
+
+  text(
+    best === undefined
+      ? "BEST: --"
+      : "BEST: " + best.toFixed(1) + "s",
+    480, 265, "#d5b87c", 8, "right"
+  );
+
+  text(
+    "ARROWS: SELECT    ENTER: START / REPLAY    ESC: BACK",
+    26, 287, "#9fbaca", 8
+  );
+}
+
+function drawGarage() {
+  rect(0, 0, WIDTH, HEIGHT, "#07121bea");
+
+  panel(15, 13, 482, 294);
+
+  text("CITY MOTOR POOL", 28, 24, "#74e5bf", 16);
+
+  text(
+    (garageIndex + 1) + " / 50",
+    483, 27, "#ecd896", 10, "right"
+  );
+
+  const page = Math.floor(garageIndex / 10);
+
+  for (let row = 0; row < 10; row++) {
+    const i = page * 10 + row;
+    const v = VEHICLES[i];
+    const y = 53 + row * 20;
+
+    if (i === garageIndex) {
+      rect(23, y - 3, 198, 18, "#28574f");
+    }
+
+    drawCarSprite(v, 40, y + 5, 0);
+
+    text(
+      String(i + 1).padStart(2, "0") + " " + v.name,
+      59, y,
+      i === garageIndex ? "#fff0c2" : "#bbd3d4",
+      9
+    );
+  }
+
+  const v = VEHICLES[garageIndex];
+
+  rect(230, 49, 253, 203, "#162937");
+
+  text(v.name.toUpperCase(), 242, 58, v.color, 15);
+  text(v.body.toUpperCase(), 242, 78, "#b2c3cb", 9);
+
+  ctx.save();
+  ctx.translate(425, 76);
+  ctx.scale(2.4, 2.4);
+  drawCarSprite(v, 0, 0, -.3);
+  ctx.restore();
+
+  const stats = [
+    ["TOP SPEED", v.speed, 235],
+    ["ACCELERATION", v.acceleration, 255],
+    ["TRACTION", v.traction, 11],
+    ["STEERING", v.steering, 5.3],
+    ["WEIGHT", v.weight, 4],
+    ["DURABILITY", v.durability, 400]
+  ];
+
+  stats.forEach(([name, value, maximum], i) => {
+    const y = 103 + i * 22;
+
+    text(name, 241, y, "#b0c4cc", 8);
+    bar(321, y + 1, 111, value, maximum, v.color);
+
+    text(
+      String(value), 473, y,
+      "#e4e7d9", 8, "right"
+    );
+  });
+
+  text(
+    "ALL VEHICLES AVAILABLE // NO PURCHASE REQUIRED",
+    26, 260, "#e9c279", 8
+  );
+
+  text(
+    "UP/DOWN: SELECT    LEFT/RIGHT: PAGE    ENTER: DRIVE",
+    26, 276, "#a7c6ce", 8
+  );
+
+  text("ESC: BACK", 26, 289, "#a7c6ce", 8);
+}
+
+function drawTutorial() {
+  rect(0, 0, WIDTH, HEIGHT, "#08121bec");
+
+  panel(18, 12, 476, 296);
+
+  text("OPERATOR FIELD GUIDE", 30, 22, "#78e4c0", 15);
+
+  text(
+    "01 / GET MOVING",
+    31, 47, "#ffda80", 10
+  );
+
+  text("WASD / ARROWS    Walk or drive", 31, 63, "#cedddd", 8);
+  text("SHIFT           Sprint on foot", 31, 76, "#cedddd", 8);
+  text("E               Enter / exit a nearby vehicle", 31, 89, "#cedddd", 8);
+  text("SPACE           Handbrake while driving", 31, 102, "#cedddd", 8);
+
+  text(
+    "02 / DRONE CONTROL",
+    31, 123, "#ffda80", 10
+  );
+
+  text("MOUSE           Aim", 31, 139, "#cedddd", 8);
+  text("LEFT CLICK / F  Fire selected weapon", 31, 152, "#cedddd", 8);
+  text("1-9 / 0         Select weapon", 31, 165, "#cedddd", 8);
+  text("Q / WHEEL       Cycle weapons", 31, 178, "#cedddd", 8);
+
+  text(
+    "03 / EXPLORE",
+    31, 199, "#ffda80", 10
+  );
+
+  text("M: Contracts   G: Garage   R: Repair at green crosses",
+       31, 215, "#cedddd", 8);
+
+  text("H: Guide   B: Arsenal   P: Audio   ESC: Pause",
+       31, 228, "#cedddd", 8);
+
+  text(
+    "Yellow markers show objectives. Red dots are drones.",
+    31, 248, "#7adfc2", 8
+  );
+
+  text(
+    "Search narrow alleys on foot for hidden golden caches.",
+    31, 261, "#7adfc2", 8
+  );
+
+  rect(30, 279, 452, 18, "#27564c");
+
+  center("ENTER / ESC: CONTINUE", 284, "#dbf4d7", 9);
+}
+
+function drawArsenal() {
+  rect(0, 0, WIDTH, HEIGHT, "#08121beb");
+
+  panel(22, 14, 468, 292);
+
+  text("FIELD ARSENAL", 34, 25, "#ffdc83", 16);
+
+  WEAPONS.forEach((weapon, i) => {
+    const y = 54 + i * 21;
+
+    if (i === weaponIndex) {
+      rect(29, y - 4, 454, 18, "#25564f");
+    }
+
+    text((i + 1) % 10, 37, y, "#a9c0c5", 9);
+
+    drawWeaponIcon(i, 53, y, 1.5);
+
+    text(weapon.name, 79, y, weapon.color, 9);
+
+    text(weapon.description, 163, y, "#ccdddd", 8);
+
+    text(
+      weapon.damage + " DMG",
+      474, y, "#d4c28d", 8, "right"
+    );
+  });
+
+  text(
+    "Infinite ammunition. Overheating temporarily locks firing.",
+    34, 269, "#8cdcc6", 8
+  );
+
+  text(
+    "NUMBER KEYS: EQUIP    B / ESC: BACK",
+    34, 286, "#c3cdd4", 8
+  );
+}
+
+function drawPause() {
+  rect(0, 0, WIDTH, HEIGHT, "#07121aaf");
+
+  panel(127, 60, 258, 200);
+
+  center("SHIFT PAUSED", 76, "#ffdc83", 18);
+
+  const options = [
+    "ESC / ENTER    RESUME",
+    "H              FIELD GUIDE",
+    "B              ARSENAL",
+    "P              TOGGLE AUDIO",
+    "T              RESTART CONTRACT",
+    "X              RETURN TO MENU"
+  ];
+
+  options.forEach((option, i) => {
+    text(option, 150, 112 + i * 19, "#c0d8d9", 9);
+  });
+
+  center(
+    storageAvailable ? "PROGRESS SAVED LOCALLY" : "STORAGE UNAVAILABLE",
+    237,
+    storageAvailable ? "#75dbb8" : "#ff8e80",
+    8
+  );
+}
+
+function drawResult() {
+  rect(0, 0, WIDTH, HEIGHT, "#07121cbb");
+
+  panel(83, 67, 346, 185);
+
+  const result = missionResult;
+
+  center(
+    result.title,
+    86,
+    result.success ? "#75f0bd" : "#ff887b",
+    17
+  );
+
+  center(result.message, 117, "#d6e0d8", 9);
+
+  if (result.success) {
+    center(
+      "REWARD +$" + result.reward,
+      139, "#ffdc7e", 14
+    );
+
+    center(
+      "TIME " + result.elapsed.toFixed(1) + "s",
+      161, "#91bec6", 9
+    );
+  }
+
+  if (result.missionId !== null) {
+    center("ENTER: REPLAY CONTRACT", 188, "#c6e1d9", 9);
+    center("M: CONTRACT BOARD", 205, "#c6e1d9", 9);
+  }
+
+  center("ESC: FREE ROAM", 225, "#ffda80", 9);
+}
+
+// ============================================================
+// 21. INPUT AND MENU NAVIGATION
+// ============================================================
+
+function clearInput() {
+  keys.clear();
+  mouse.down = false;
+}
+
+function openMissionBoard(from) {
+  if (activeMission) {
+    notify("FINISH THE ACTIVE CONTRACT FIRST.");
+    return;
+  }
+
+  previousMode = from;
+  mode = "missions";
+  clearInput();
+}
+
+function openGarage(from) {
+  if (activeMission) {
+    notify("GARAGE CLOSED DURING CONTRACTS.");
+    return;
+  }
+
+  garageIndex = progress.selectedVehicle;
+  previousMode = from;
+  mode = "garage";
+  clearInput();
+}
+
+function confirmMenu() {
+  switch (menuIndex) {
+    case 0:
+      startFreeRoam();
+      break;
+    case 1:
+      openMissionBoard("menu");
+      break;
+    case 2:
+      openGarage("menu");
+      break;
+    case 3:
+      previousMode = "menu";
+      mode = "tutorial";
+      break;
+    case 4:
+      runTests();
+      break;
+  }
+}
+
+function numberWeapon(code) {
+  if (/^Digit[0-9]$/.test(code)) {
+    const n = Number(code.slice(-1));
+    return n === 0 ? 9 : n - 1;
+  }
+
+  return -1;
+}
+
+function handleKey(code) {
+  if (code === "KeyP") {
+    muted = !muted;
+
+    if (!muted) {
+      initializeAudio();
+      sound(500, 680, .1);
+    }
+
+    if (mode === "play") {
+      notify(muted ? "AUDIO OFF" : "AUDIO ON");
+    }
+
+    return;
+  }
+
+  if (mode === "menu") {
+    if (code === "ArrowUp" || code === "KeyW") {
+      menuIndex = (menuIndex + MENU_OPTIONS.length - 1) %
+                  MENU_OPTIONS.length;
+
+      sound(350, 450, .05);
+    }
+
+    if (code === "ArrowDown" || code === "KeyS") {
+      menuIndex = (menuIndex + 1) % MENU_OPTIONS.length;
+
+      sound(350, 450, .05);
+    }
+
+    if (code === "Enter" || code === "Space") confirmMenu();
+
+    if (code === "KeyT") runTests();
+
+    return;
+  }
+
+  if (mode === "missions") {
+    if (code === "ArrowUp" || code === "KeyW") {
+      selected = (selected + MISSIONS.length - 1) % MISSIONS.length;
+      sound(340, 480, .05);
+    }
+
+    if (code === "ArrowDown" || code === "KeyS") {
+      selected = (selected + 1) % MISSIONS.length;
+      sound(340, 480, .05);
+    }
+
+    if (code === "Enter") startMission(selected);
+
+    if (code === "Escape") {
+      mode = previousMode === "result" ? "menu" : previousMode;
+      clearInput();
+    }
+
+    return;
+  }
+
+  if (mode === "garage") {
+    let change = 0;
+
+    if (code === "ArrowUp" || code === "KeyW") change = -1;
+    if (code === "ArrowDown" || code === "KeyS") change = 1;
+    if (code === "ArrowLeft" || code === "KeyA") change = -10;
+    if (code === "ArrowRight" || code === "KeyD") change = 10;
+
+    if (change) {
+      garageIndex =
+        (garageIndex + change + VEHICLES.length) % VEHICLES.length;
+
+      sound(350, 470, .05);
+    }
+
+    if (code === "Enter") {
+      progress.selectedVehicle = garageIndex;
+      saveProgress();
+      startFreeRoam();
+    }
+
+    if (code === "Escape") {
+      mode = previousMode;
+      clearInput();
+    }
+
+    return;
+  }
+
+  if (mode === "tutorial") {
+    if (["Enter", "Escape", "KeyH"].includes(code)) {
+      progress.tutorialDone = true;
+      saveProgress();
+
+      mode = previousMode;
+      clearInput();
+    }
+
+    return;
+  }
+
+  if (mode === "arsenal") {
+    const weapon = numberWeapon(code);
+
+    if (weapon >= 0) selectWeapon(weapon);
+
+    if (code === "Escape" || code === "KeyB") {
+      mode = previousMode;
+      clearInput();
+    }
+
+    return;
+  }
+
+  if (mode === "pause") {
+    if (code === "Escape" || code === "Enter") {
+      mode = "play";
+      clearInput();
+    } else if (code === "KeyX") {
+      activeMission = null;
+      mode = "menu";
+      saveProgress();
+      clearInput();
+    } else if (code === "KeyH") {
+      previousMode = "pause";
+      mode = "tutorial";
+    } else if (code === "KeyB") {
+      previousMode = "pause";
+      mode = "arsenal";
+    } else if (code === "KeyT" && activeMission) {
+      startMission(activeMission.id);
+    }
+
+    return;
+  }
+
+  if (mode === "result") {
+    if (code === "Enter" && missionResult.missionId !== null) {
+      startMission(missionResult.missionId);
+    } else if (code === "KeyM") {
+      openMissionBoard("result");
+    } else if (code === "Escape") {
+      startFreeRoam();
+    }
+
+    return;
+  }
+
+  if (mode !== "play") return;
+
+  const weapon = numberWeapon(code);
+
+  if (weapon >= 0) {
+    selectWeapon(weapon);
+    return;
+  }
+
+  switch (code) {
+    case "Escape":
+      mode = "pause";
+      clearInput();
+      saveProgress();
+      break;
+
+    case "KeyE":
+      switchVehicle();
+      break;
+
+    case "KeyQ":
+      selectWeapon(weaponIndex + 1);
+      break;
+
+    case "KeyM":
+      openMissionBoard("play");
+      break;
+
+    case "KeyG":
+      openGarage("play");
+      break;
+
+    case "KeyH":
+      previousMode = "play";
+      mode = "tutorial";
+      clearInput();
+      break;
+
+    case "KeyB":
+      previousMode = "play";
+      mode = "arsenal";
+      clearInput();
+      break;
+  }
+}
+
+window.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+  const code = event.code;
+
+  if (
+    code.startsWith("Arrow") ||
+    code === "Space" ||
+    code === "Enter"
+  ) {
+    event.preventDefault();
+  }
+
+  initializeAudio();
+
+  const alreadyPressed = keys.has(code);
+
+  keys.add(code);
+
+  if (!alreadyPressed && !event.repeat) {
+    handleKey(code);
+  }
+});
+
+window.addEventListener("keyup", event => {
+  keys.delete(event.code);
+});
+
+function updateMouse(event) {
+  const bounds = canvas.getBoundingClientRect();
+
+  mouse.x = clamp(
+    (event.clientX - bounds.left) * WIDTH / bounds.width,
+    0, WIDTH
+  );
+
+  mouse.y = clamp(
+    (event.clientY - bounds.top) * HEIGHT / bounds.height,
+    0, HEIGHT
+  );
+}
+
+canvas.addEventListener("pointermove", updateMouse);
+
+canvas.addEventListener("pointerdown", event => {
+  updateMouse(event);
+  initializeAudio();
+  canvas.focus();
+
+  if (event.button !== 0) return;
+
+  if (mode === "play") {
+    mouse.down = true;
+  } else if (mode === "menu") {
+    if (mouse.x >= 24 && mouse.x <= 239) {
+      const row = Math.floor((mouse.y - 132) / 23);
+
+      if (row >= 0 && row < MENU_OPTIONS.length) {
+        menuIndex = row;
+        confirmMenu();
+      }
+    }
+  } else if (mode === "missions") {
+    const row = Math.floor((mouse.y - 49) / 18);
+
+    if (row >= 0 && row < MISSIONS.length) {
+      selected = row;
+    }
+  }
+});
+
+window.addEventListener("pointerup", () => {
+  mouse.down = false;
+});
+
+window.addEventListener("pointercancel", () => {
+  mouse.down = false;
+});
+
+canvas.addEventListener("wheel", event => {
+  if (mode !== "play") return;
+
+  event.preventDefault();
+
+  selectWeapon(weaponIndex + Math.sign(event.deltaY));
+}, { passive: false });
+
+canvas.addEventListener("contextmenu", event => {
+  event.preventDefault();
+});
+
+function pauseOnBlur() {
+  clearInput();
+
+  if (mode === "play") {
+    mode = "pause";
+    saveProgress();
+  }
+}
+
+window.addEventListener("blur", pauseOnBlur);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseOnBlur();
+});
+
+// ============================================================
+// 22. BUILT-IN AUTOMATED DIAGNOSTICS
+//
+// Press T on the main menu.
+// These tests do not award progress or modify the actual save.
+// ============================================================
+
+function runTests() {
+  const output = document.getElementById("results");
+  const results = [];
+
+  let passed = 0;
+  let failed = 0;
+
+  function test(name, fn) {
+    try {
+      fn();
+      results.push("PASS  " + name);
+      passed++;
+    } catch (error) {
+      results.push("FAIL  " + name + "\n      " + error.message);
+      failed++;
+    }
+  }
+
+  function assert(condition, message = "Assertion failed") {
+    if (!condition) throw new Error(message);
+  }
+
+  test("Canvas 2D rendering context exists", () => {
+    assert(ctx && typeof ctx.fillRect === "function");
+  });
+
+  test("Exactly 50 unique vehicle definitions", () => {
+    assert(VEHICLES.length === 50);
+    assert(new Set(VEHICLES.map(v => v.name)).size === 50);
+  });
+
+  test("All vehicle properties are finite and positive", () => {
+    for (const vehicle of VEHICLES) {
+      for (const field of [
+        "speed", "acceleration", "traction",
+        "steering", "weight", "durability", "radius"
+      ]) {
+        assert(
+          Number.isFinite(vehicle[field]) && vehicle[field] > 0,
+          vehicle.name + ": invalid " + field
+        );
+      }
+    }
+  });
+
+  test("Vehicle handling profiles are distinct", () => {
+    const profiles = VEHICLES.map(v => [
+      v.speed, v.acceleration, v.traction,
+      v.steering, v.weight, v.durability
+    ].join(":"));
+
+    assert(new Set(profiles).size === 50);
+  });
+
+  test("All 50 vehicles have clear initial parking spaces", () => {
+    const fleet = makeFleet();
+
+    for (let i = 0; i < fleet.length; i++) {
+      const car = fleet[i];
+
+      assert(
+        !blocked(car.x, car.y, car.radius),
+        "Vehicle " + i + " intersects a building"
+      );
+
+      for (let j = i + 1; j < fleet.length; j++) {
+        assert(
+          distance(car, fleet[j]) >= car.radius + fleet[j].radius,
+          "Overlapping vehicles " + i + " and " + j
+        );
+      }
+    }
+  });
+
+  test("Ten weapons have unique names and pixel icons", () => {
+    assert(WEAPONS.length === 10);
+    assert(new Set(WEAPONS.map(w => w.name)).size === 10);
+    assert(new Set(WEAPONS.map(w => w.icon.join(""))).size === 10);
+  });
+
+  test("Weapon damage, cooldown, and heat are valid", () => {
+    for (const weapon of WEAPONS) {
+      assert(weapon.damage > 0, weapon.name);
+      assert(weapon.cooldown > 0, weapon.name);
+      assert(weapon.heat > 0 && weapon.heat <= 100, weapon.name);
+    }
+  });
+
+  test("Map contains six districts and 72 buildings", () => {
+    assert(DISTRICTS.length === 6);
+    assert(buildings.length === 72);
+  });
+
+  test("Building centers block movement", () => {
+    for (const b of buildings) {
+      assert(blocked(b.x + b.w / 2, b.y + b.h / 2, 5));
+    }
+  });
+
+  test("All street intersections allow largest vehicle", () => {
+    for (let i = 0; i < 7; i++) {
+      for (let j = 0; j < 7; j++) {
+        const p = node(i, j);
+        assert(!blocked(p.x, p.y, 13), i + "," + j);
+      }
+    }
+  });
+
+  test("All hidden cache positions are walkable", () => {
+    for (const p of secrets) {
+      assert(!blocked(p.x, p.y, 5));
+    }
+  });
+
+  test("Outer water boundary blocks walking", () => {
+    assert(blocked(10, 100, 5));
+    assert(blocked(WORLD - 10, 100, 5));
+    assert(blocked(100, 10, 5));
+    assert(blocked(100, WORLD - 10, 5));
+  });
+
+  test("Ten mission definitions and valid start locations", () => {
+    assert(MISSIONS.length === 10);
+
+    for (const mission of MISSIONS) {
+      assert(mission.time > 0, mission.name);
+      assert(mission.reward > 0, mission.name);
+
+      const radius = mission.vehicle === null
+        ? 5
+        : VEHICLES[mission.vehicle].radius;
+
+      assert(
+        !blocked(mission.start.x, mission.start.y, radius),
+        mission.name
+      );
+    }
+  });
+
+  test("All mission checkpoint positions are reachable geometrically", () => {
+    for (const mission of MISSIONS) {
+      if (!mission.points) continue;
+
+      const radius = mission.type === "foot" ? 5 : 13;
+
+      for (const p of mission.points) {
+        assert(!blocked(p.x, p.y, radius), mission.name);
+      }
+    }
+  });
+
+  // Test the success transition for every mission without
+  // teleporting the live player or changing player progress.
+  MISSIONS.forEach((def, id) => {
+    test("Mission success logic: " + def.name, () => {
+      const m = createMissionState(id);
+
+      if (def.vehicle !== null) {
+        m.originalCar = createCar(def.vehicle, def.start);
+      }
+
+      if (def.type === "defend") {
+        m.beacon = { hp: 100 };
+      }
+
+      if (def.type === "pursuit") {
+        m.courier = { dead: false };
+      }
+
+      assert(missionOutcome(m) === null, "Starts completed");
+
+      if (def.type === "hunt") {
+        m.kills = def.target;
+      } else if (def.type === "pursuit") {
+        m.courier.dead = true;
+      } else if (
+        def.type === "survive" || def.type === "defend"
+      ) {
+        m.remaining = 0;
+      } else {
+        for (const p of def.points) {
+          advanceObjectives(
+            m,
+            { x: p.x, y: p.y },
+            def.type === "foot" ? null : m.originalCar
+          );
+        }
+      }
+
+      const result = missionOutcome(m);
+
+      assert(result && result.success, "Did not complete");
+    });
+  });
+
+  test("Timed mission fails after time expires", () => {
+    const m = createMissionState(0);
+    m.remaining = -.2;
+
+    assert(missionOutcome(m).success === false);
+  });
+
+  test("Fragile delivery rejects destroyed cargo", () => {
+    const m = createMissionState(7);
+    m.originalCar = createCar(22, m.def.start);
+
+    m.originalCar.hp = 1;
+
+    assert(missionOutcome(m).success === false);
+  });
+
+  test("Destroyed defense beacon causes failure", () => {
+    const m = createMissionState(8);
+    m.beacon = { hp: 0 };
+
+    assert(missionOutcome(m).success === false);
+  });
+
+  test("Collection objectives cannot be counted twice", () => {
+    const m = createMissionState(2);
+
+    advanceObjectives(m, m.def.points[0], null);
+    advanceObjectives(m, m.def.points[0], null);
+
+    assert(m.collected.size === 1);
+  });
+
+  test("Race requires assigned car and ordered checkpoints", () => {
+    const m = createMissionState(1);
+
+    m.originalCar = createCar(12, m.def.start);
+
+    advanceObjectives(m, m.def.points[1], m.originalCar);
+    assert(m.index === 0);
+
+    advanceObjectives(m, m.def.points[0], null);
+    assert(m.index === 0);
+
+    advanceObjectives(m, m.def.points[0], m.originalCar);
+    assert(m.index === 1);
+  });
+
+  test("Saved progress survives JSON round-trip", () => {
+    const original = newSave();
+
+    original.cash = 1350;
+    original.completed = [1, 4, 8];
+    original.secrets = [2, 5];
+    original.weapon = 7;
+    original.selectedVehicle = 44;
+    original.bestTimes[1] = 24.5;
+
+    const restored = decodeSave(JSON.stringify(original));
+
+    assert(restored.cash === 1350);
+    assert(restored.completed.join(",") === "1,4,8");
+    assert(restored.secrets.join(",") === "2,5");
+    assert(restored.weapon === 7);
+    assert(restored.selectedVehicle === 44);
+    assert(restored.bestTimes[1] === 24.5);
+  });
+
+  test("Corrupt save text falls back to defaults", () => {
+    const save = decodeSave("{{bad JSON");
+
+    assert(save.cash === 0);
+    assert(save.completed.length === 0);
+  });
+
+  test("Save normalization rejects invalid IDs and duplicates", () => {
+    const save = normalizeSave({
+      version: 1,
+      cash: -999,
+      selectedVehicle: 120,
+      completed: [2, 2, 88, -1],
+      weapon: 15,
+      secrets: [0, 0, 1, 14]
+    });
+
+    assert(save.cash === 0);
+    assert(save.selectedVehicle === 8);
+    assert(save.completed.join(",") === "2");
+    assert(save.weapon === 0);
+    assert(save.secrets.join(",") === "0,1");
+  });
+
+  test("Browser storage write/read/remove integration", () => {
+    const key = SAVE_KEY + "-test-" + Date.now();
+
+    try {
+      localStorage.setItem(key, JSON.stringify(newSave()));
+
+      const restored = decodeSave(localStorage.getItem(key));
+
+      assert(restored.version === 1);
+    } finally {
+      localStorage.removeItem(key);
+    }
+  });
+
+  const summary =
+    "COPPER BAY DIAGNOSTICS\n" +
+    "======================\n" +
+    passed + " passed / " + failed + " failed\n\n" +
+    results.join("\n") +
+    "\n\nThese are automated data and logic checks.\n" +
+    "They do not establish interactive gameplay quality.";
+
+  output.style.display = "block";
+  output.textContent = summary;
+
+  console.log(summary);
+
+  output.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+// ============================================================
+// 23. RENDERER AND FIXED-STEP GAME LOOP
+// ============================================================
+
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+
+  rect(0, 0, WIDTH, HEIGHT, "#101b29");
+
+  if (mode === "menu") {
+    drawMenu();
+    return;
+  }
+
+  drawWorld();
+
+  if (mode === "play") {
+    drawHUD();
+  }
+
+  if (mode === "pause") {
+    drawHUD();
+    drawPause();
+  }
+
+  if (mode === "missions") drawMissionBoard();
+  if (mode === "garage") drawGarage();
+  if (mode === "tutorial") drawTutorial();
+  if (mode === "arsenal") drawArsenal();
+  if (mode === "result") drawResult();
+}
+
+resetWorld();
+
+let previousFrame = performance.now();
+let accumulator = 0;
+let running = true;
+
+function frame(timestamp) {
+  if (!running) return;
+
+  try {
+    const elapsed = clamp(
+      (timestamp - previousFrame) / 1000,
+      0,
+      .075
+    );
+
+    previousFrame = timestamp;
+
+    accumulator += elapsed;
+
+    while (accumulator >= STEP) {
+      update(STEP);
+      accumulator -= STEP;
+    }
+
+    render();
+
+    requestAnimationFrame(frame);
+  } catch (error) {
+    running = false;
+
+    console.error(error);
+
+    showError(
+      error.message +
+      "\n\n" + (error.stack || "") +
+      "\n\nReload the page after correcting the error."
+    );
+  }
+}
+
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
