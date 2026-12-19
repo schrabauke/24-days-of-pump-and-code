@@ -1,6 +1,6 @@
 ---
 layout: single
-title: "Writing a Thriller Locally: KoboldCpp, SillyTavern and a Hardware Upgrade"
+title: "Day 17-  Writing a Thriller Locally: KoboldCpp, SillyTavern and a Hardware Upgrade"
 date: 2026-12-18 12:00:00
 tags:
   - koboldcpp
@@ -25,9 +25,9 @@ The answer turned out to be two tools, KoboldCpp and SillyTavern, running on a d
 
 I moved the project from the MacBook to a desktop with an NVIDIA RTX 5080 (16 GB VRAM) and 64 GB of system RAM. That change affects writing in three ways:
 
-    Model size: A 12B model in Q6_K quantisation fits comfortably in VRAM and runs at a pace that makes iterative writing practical.
-    Speed: Responses come quickly enough that I can try several versions of a scene without waiting.
-    Context length: This is the real game-changer. At 16k tokens, roughly 10,000 to 12,000 words stay in view at once. On the laptop I was constantly summarising earlier chapters to make room.
+  Model size: A 12B model in Q6_K quantisation fits comfortably in VRAM and runs at a pace that makes iterative writing practical.
+  Speed: Responses come quickly enough that I can try several versions of a scene without waiting.
+  Context length: This is the real game-changer. At 16k tokens, roughly 10,000 to 12,000 words stay in view at once. On the laptop I was constantly summarising earlier chapters to make room.
 
 For fiction, context is everything. A thriller depends on details planted in chapter three that pay off in chapter twelve. A larger window means the model can see those connections instead of guessing.
 ### KoboldCpp: Strengths and Weaknesses
@@ -88,11 +88,11 @@ Today's training was a 30-minute run followed by 30 minutes of Freeletics. Runni
 
 Today's achievements:
 
-    Moved the writing project to a desktop with an RTX 5080 (16 GB VRAM) and 64 GB RAM.
-    Compared KoboldCpp's strengths and weaknesses for long-form fiction.
-    Connected KoboldCpp to SillyTavern through the Text Completion API.
-    Planned a lorebook and summary structure for a psychological thriller.
-    Completed a 30-minute run and 30 minutes of Freeletics.
+  Moved the writing project to a desktop with an RTX 5080 (16 GB VRAM) and 64 GB RAM.
+  Compared KoboldCpp's strengths and weaknesses for long-form fiction.
+  Connected KoboldCpp to SillyTavern through the Text Completion API.
+  Planned a lorebook and summary structure for a psychological thriller.
+  Completed a 30-minute run and 30 minutes of Freeletics.
 
 Today's lesson:
 
