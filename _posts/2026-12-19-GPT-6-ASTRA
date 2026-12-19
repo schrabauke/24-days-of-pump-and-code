@@ -1,0 +1,329 @@
+---
+layout: single
+title: "Day 18 – Testing AI Game Development: From a Skateboard to World Domination"
+date: 2026-12-19 12:00:00
+tags:
+  - day-18
+  - game-development
+  - javascript
+  - html
+  - canvas
+  - pixel-art
+  - RPG
+  - AI
+  - ChatGPT
+  - creative-coding
+  - workout
+excerpt: "How far can AI-assisted game development go? Today I challenged ChatGPT to build three increasingly complex browser games, starting with a skateboard and ending with medieval world domination."
+toc: true
+toc_sticky: true
+---
+
+## 💻 Today's Challenge
+
+Today I wanted to answer a simple question:
+
+**How good has ChatGPT actually become at developing games?**
+
+A few years ago, asking an AI to create a browser game usually resulted in a coloured rectangle moving across a white background.
+
+Sometimes it even moved in the right direction.
+
+But AI development has progressed significantly, so I decided to put the current generation of ChatGPT to the test.
+
+Instead of building one game, I challenged it to develop three increasingly ambitious projects.
+
+- 🛹 A simple skateboarding game.
+- 🚗 An open-world pixel-art action game.
+- 👑 A medieval fantasy RPG with world domination, character progression and a built-in content editor.
+
+Because apparently, starting small and gradually increasing complexity is a concept I only understand for approximately five minutes.
+
+## 🧪 The Rules of Today's Experiment
+
+All three games had to follow a similar set of requirements:
+
+- Run directly in the browser.
+- Work offline.
+- Use original graphics and assets.
+- Require no external services or installations.
+- Include intuitive controls and a proper user interface.
+- Be developed as independently as possible by the AI.
+
+The final implementations were generated as standalone HTML files containing JavaScript, CSS and all required game assets.
+
+No game engine installation. No dependency management. No 47 GB download.
+
+Just open an HTML file and play.
+
+At least, that's the idea.
+
+## 🛹 Game 1 – Sunset Shred
+
+The first challenge was a classic 2D endless-runner skateboarding game.
+
+The player automatically moves through a sunset cityscape while avoiding obstacles, performing tricks and grinding rails.
+
+I wanted something visually appealing, responsive and easy to understand without reading a forty-page instruction manual.
+
+### Features
+
+- Variable-height ollies.
+- Kickflips and heelflips.
+- Grindable rails and ramps.
+- Randomly generated obstacles.
+- Parallax scrolling backgrounds.
+- Particle effects and screen shake.
+- Increasing difficulty.
+- Persistent high scores.
+
+The interesting part was that ChatGPT didn't simply implement jumping and collision detection.
+
+It also incorporated smaller details such as input buffering, variable gravity, landing effects and trick rotation.
+
+These are precisely the details that separate a moving rectangle from something that actually feels like a game.
+
+Whether my virtual skateboarder survives longer than my real-life skateboarding career remains to be seen.
+
+### 🎮 Try Sunset Shred
+
+**[🛹 Play Sunset Shred](https://schrabauke.github.io/24-days-of-pump-and-code/games/sunset-shred/)**
+
+| Control | Action |
+|---|---|
+| Space / Left Click | Jump |
+| Hold Space | Higher jump |
+| A / D | Kickflip / Heelflip |
+| Down Arrow | Fast fall |
+
+## 🚗 Game 2 – Nightshift: Copper Bay
+
+After the skateboarding game, I decided to increase the difficulty slightly.
+
+And by slightly, I mean requesting an entire open-world action game.
+
+The idea was an original, retro-inspired, top-down pixel-art game featuring an explorable city, different vehicles, weapons and missions.
+
+A nice little afternoon project.
+
+### Features
+
+- 🏙️ Six different city districts.
+- 🚘 50 vehicles with individual driving characteristics.
+- 🔫 10 different weapons.
+- 🎯 10 replayable missions.
+- 🗺️ An interactive radar.
+- 💰 Hidden collectibles.
+- 🔧 Vehicle repair stations.
+- 💾 Local save functionality.
+- 🔊 Procedurally generated sound effects.
+
+What impressed me most was the approach to vehicle handling.
+
+Instead of simply creating 50 differently coloured cars, ChatGPT defined individual vehicle attributes such as:
+
+- Maximum speed
+- Acceleration
+- Traction
+- Steering
+- Weight
+- Durability
+
+A heavy truck is therefore designed to behave differently from a lightweight sports car.
+
+The mission system also includes different objectives, ranging from deliveries and checkpoint races to survival challenges and pursuits.
+
+### 🎮 Try Nightshift: Copper Bay
+
+**[🚗 Play Nightshift: Copper Bay](https://schrabauke.github.io/24-days-of-pump-and-code/games/copper-bay/)**
+
+| Control | Action |
+|---|---|
+| WASD | Move / Drive |
+| E | Enter or exit vehicle |
+| Space | Handbrake |
+| Mouse | Aim and shoot |
+| M | Missions |
+| G | Garage |
+| Esc | Pause |
+
+## 👑 Game 3 – The Hollow Diadem
+
+For the final challenge, I wanted to see how far I could push the AI.
+
+So naturally, I requested a complete medieval fantasy RPG with turn-based combat, character recruitment, exploration, political decisions and multiple endings.
+
+Oh, and a built-in content editor.
+
+Because why stop at developing a game when you can also develop the tools to expand it?
+
+### 📖 The Story
+
+You play as Lord Vael, a once-powerful Dark Lord who awakens after 93 years of imprisonment.
+
+Your kingdom is gone.
+
+Your followers have disappeared.
+
+Your former enemies are in control.
+
+And the first person you meet is a grave robber attempting to steal your boots.
+
+Your mission is to rebuild your influence, recruit new followers, reclaim your strongholds and eventually decide the fate of the kingdom.
+
+However, conquering the world isn't necessarily as straightforward as it initially appears.
+
+Apparently, even Dark Lords have to deal with politics.
+
+### ⚔️ Game Features
+
+- 20 individually designed human followers.
+- 26 combat abilities.
+- 15 interconnected locations.
+- Turn-based tactical combat.
+- Elemental strengths and weaknesses.
+- Character progression and professions.
+- Moral decisions with consequences.
+- Hidden locations and optional encounters.
+- Three different endings.
+- Local saving and loading.
+
+Instead of collecting creatures, you recruit people with individual personalities, backgrounds and motivations.
+
+Characters can also advance into more powerful professions.
+
+| Character | Starting Profession | Advanced Profession |
+|---|---|---|
+| Mira Vey | Grave Robber | Royal Spymaster |
+| Odan Marr | Deserter | Banner Knight |
+| Enna Vale | Hedge Healer | Abbess of Rivers |
+| Bram Kest | Village Smith | Furnace Marshal |
+| Galen Pike | Tax Fugitive | People's Marshal |
+
+I particularly like the career progression from **Tax Fugitive to People's Marshal**.
+
+Quite an ambitious LinkedIn profile.
+
+## 🛠️ Building a Game Inside a Game
+
+One of my additional requirements was a built-in content editor called **The Scriptorium**.
+
+I wanted to expand the game without constantly modifying the source code.
+
+The editor allows users to:
+
+- Create and duplicate characters.
+- Modify character attributes and backstories.
+- Define recruitment requirements.
+- Create custom attacks and spells.
+- Configure advancement paths.
+- Import custom images and animations.
+- Preview and validate content.
+- Import and export JSON content packs.
+
+For example, I could create a completely new companion, give them custom abilities, add a portrait and define their future profession.
+
+This effectively turns the game into a small, expandable RPG framework.
+
+Which also creates some interesting possibilities for combining it with my previously developed [Pixel Animator](https://schrabauke.github.io/24-days-of-pump-and-code/tools/pixel-animator/).
+
+### 🎮 Try The Hollow Diadem
+
+**[👑 Play The Hollow Diadem](https://schrabauke.github.io/24-days-of-pump-and-code/games/the-hollow-diadem/)**
+
+## 🤖 How Has ChatGPT Improved Compared to Its Predecessors?
+
+This was probably the most interesting part of today's experiment.
+
+While this wasn't a scientific benchmark against previous models, several improvements stood out compared to my earlier experiences with AI-assisted coding.
+
+### 1. From Code Generation to Software Architecture
+
+Earlier AI coding assistants were particularly useful for generating individual functions.
+
+The current generation is increasingly capable of organising entire applications.
+
+Instead of putting everything into one enormous game loop, it can separate responsibilities into systems such as:
+
+- Rendering
+- Physics
+- Input handling
+- Combat
+- Artificial intelligence
+- Game state management
+- Saving and loading
+
+This makes larger projects considerably easier to understand and expand.
+
+### 2. Better Understanding of Complex Requirements
+
+One of the biggest challenges with earlier AI models was maintaining consistency across long and complicated instructions.
+
+You would request ten features, receive seven, fix two and accidentally lose three others.
+
+A surprisingly realistic simulation of professional software development.
+
+The current generation appears considerably better at keeping interconnected requirements in context.
+
+The RPG is a good example: character recruitment, progression, combat, equipment-independent attributes, story decisions and custom content all need to interact with each other.
+
+Generating these systems together requires significantly more than simply producing JavaScript syntax.
+
+### 3. Better Game Development Knowledge
+
+Another noticeable improvement is the use of established game development techniques.
+
+Today's generated implementations included concepts such as:
+
+- Fixed-timestep physics.
+- Input buffering.
+- Procedural graphics.
+- Particle systems.
+- Data-driven character definitions.
+- State machines.
+- Collision detection.
+- Local persistence.
+
+Previously, I would often have needed to explicitly request these techniques individually.
+
+Now, the AI can recognise when they might be useful and incorporate them into the solution.
+
+### 4. Combining Different Disciplines
+
+Developing a game requires considerably more than programming.
+
+Today's projects involved:
+
+| Discipline | Application |
+|---|---|
+| Programming | Game logic and systems |
+| Mathematics | Physics and movement |
+| Graphic design | Characters and environments |
+| UI/UX | Menus and interfaces |
+| Creative writing | Dialogue and storytelling |
+| Sound design | Generated sound effects |
+| Game design | Progression and mechanics |
+
+Within a single conversation, ChatGPT went from calculating skateboard gravity to designing vehicle traction and writing medieval fantasy dialogue.
+
+That would be a rather unusual job interview.
+
+### 5. Better Awareness of Limitations
+
+Perhaps one of the most important improvements is recognising that generating code and verifying code are two different things.
+
+The AI included diagnostic functions and validation mechanisms in the larger projects.
+
+However, generating a test does not mean that the test has successfully passed.
+
+And generating a game does not automatically mean that the game is fun.
+
+Which brings us to the next question.
+
+## 🧠 Is AI Finally Ready to Develop Complete Games?
+
+My conclusion after today's experiment:
+
+**AI has become an incredibly powerful prototyping tool.**
+
+It can dramatically reduce the time required to turn an idea into an initial implementation.
