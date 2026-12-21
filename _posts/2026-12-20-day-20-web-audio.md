@@ -1,6 +1,17 @@
 ---
-title: "Day 18 – Making 8-Bit Sound Effects with the Web Audio API"
+title: "Day 20 – Making 8-Bit Sound Effects with the Web Audio API"
 excerpt: "Can I make a jump, a coin pickup and a game over sound in one hour? Just a browser and a few lines of JavaScript."
+date: 2026-12-20 12:00:00
+tags:
+  - day-20
+  - soundboard
+  - pixel-art
+  - ChatGPT
+  - creative-coding
+  - workout
+excerpt: "How far can AI-assisted game development go? Today I challenged ChatGPT to build three increasingly complex browser games, starting with a skateboard and ending with medieval world domination."
+toc: true
+toc_sticky: true
 ---
 
 On [Day 14](https://schrabauke.github.io/24-days-of-pump-and-code/littlegame/), I built a little Christmas game. Then I spent two days pushing pixels around. Today I have a question: **What does a pixel sound like?**
@@ -97,9 +108,9 @@ Play the sounds for the kids without showing them the buttons. Can they tell whi
 
 ## 🏋️‍♂️ Today’s Pump
 
-Three sounds, three rounds. My plan: 10 squats, 8 push-ups and a 20-second plank per round. I’m saving the coin sound for the end of each round.
+3 Km run and 1 hour workout.
 
-## 📊 Day 18 Summary
+## 📊 Day 20 Summary
 
 The bit I like most is how much you can say with just the direction of a pitch change. Up, you jump. Down, you’re in trouble. Now I’m wondering if my [workout timer](https://schrabauke.github.io/24-days-of-pump-and-code/24%20days%20of%20pump%20and%20code/Christmasparty/) needs a game over sound.
 
